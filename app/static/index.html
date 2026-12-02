@@ -1,0 +1,1747 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f4">
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23c5ed8d'/%3E%3Cpath d='M12 8v16l13-8z' fill='%2319392d'/%3E%3C/svg%3E">
+  <meta name="description" content="Compress videos with quality presets, side-by-side previews, progress updates and account-based conversion history.">
+  <title>Clipwise — Video workspace</title>
+  <style>
+    :root {
+      --bg: #f5f7f4;
+      --paper: #fff;
+      --ink: #18251f;
+      --muted: #718078;
+      --line: #e6ebe6;
+      --deep: #19392d;
+      --deep2: #254b3b;
+      --lime: #c5ed8d;
+      --green: #5c8c4a;
+      --pale: #eff6e9;
+      --red: #c14949;
+      --shadow: 0 10px 32px #1f3b2c0c
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.5 'Segoe UI', Arial, sans-serif
+    }
+
+    button,
+    input {
+      font: inherit
+    }
+
+    button {
+      cursor: pointer
+    }
+
+    button:disabled {
+      opacity: .52;
+      cursor: not-allowed
+    }
+
+    .hidden {
+      display: none !important
+    }
+
+    .landing { min-height:100vh; overflow:hidden; background:#fbfcfa; }
+    .landing-nav { height:76px; max-width:1160px; margin:auto; padding:0 28px; display:flex; align-items:center; justify-content:space-between; }
+    .landing-nav .brand { color:var(--deep); }
+    .landing-links { display:flex; align-items:center; gap:25px; }
+    .landing-links a { color:#53645b; font-size:13px; font-weight:650; text-decoration:none; }
+    .landing-links a:hover { color:var(--deep); }
+    .landing-actions { display:flex; align-items:center; gap:10px; }
+    .landing-btn { min-height:42px; padding:0 17px; border:1px solid transparent; border-radius:10px; background:var(--deep); color:white; font-size:13px; font-weight:700; box-shadow:0 5px 14px #19392d20; transition:transform .18s,background .18s; }
+    .landing-btn:hover { background:#254b3b; transform:translateY(-1px); }
+    .landing-btn.secondary { background:white; color:var(--deep); border-color:#dfe7df; box-shadow:none; }
+    .landing-btn.secondary:hover { background:#f4f7f2; }
+    .landing-hero { max-width:1160px; margin:auto; padding:77px 28px 88px; display:grid; grid-template-columns:1fr 1fr; gap:58px; align-items:center; }
+    .landing-kicker { display:inline-flex; align-items:center; gap:8px; color:#507442; font-weight:750; font-size:11px; letter-spacing:1.1px; text-transform:uppercase; }
+    .landing-kicker:before { content:""; width:8px; height:8px; border-radius:50%; background:#84b765; box-shadow:0 0 0 4px #e7f1df; }
+    .landing-hero h1 { max-width:590px; margin:17px 0 18px; color:var(--deep); font-size:clamp(43px,6vw,70px); line-height:.99; letter-spacing:-4.2px; }
+    .landing-hero h1 span { color:#67974f; }
+    .landing-hero-copy { max-width:485px; color:#66756d; font-size:16px; line-height:1.7; }
+    .landing-cta { display:flex; flex-wrap:wrap; align-items:center; gap:11px; margin-top:25px; }
+    .landing-fineprint { margin-top:13px; color:#89948d; font-size:11px; }
+    .landing-demo-wrap { position:relative; min-width:0; }
+    .landing-demo-glow { position:absolute; inset:12% 5%; border-radius:50%; background:#d8efbf; filter:blur(55px); opacity:.65; }
+    .landing-demo { position:relative; overflow:hidden; padding:22px; border:1px solid #e4eae2; border-radius:22px; background:#fff; box-shadow:0 25px 70px #19392d16; transform:rotate(1deg); }
+    .demo-top { display:flex; justify-content:space-between; align-items:center; padding-bottom:16px; border-bottom:1px solid #edf0ec; }
+    .demo-window-dots { display:flex; gap:5px; }
+    .demo-window-dots i { width:7px; height:7px; border-radius:50%; background:#dce3da; }
+    .demo-window-label { color:#89958c; font-size:10px; font-weight:650; }
+    .demo-stage-label { display:flex; justify-content:space-between; align-items:center; margin:20px 0 13px; color:#526258; font-size:11px; font-weight:700; }
+    .demo-live { display:inline-flex; align-items:center; gap:6px; color:#648d50; font-size:10px; }
+    .demo-live:before { content:""; width:6px; height:6px; background:#80b264; border-radius:50%; animation:demoPulse 1.5s infinite; }
+    .demo-video { height:192px; display:grid; place-items:center; overflow:hidden; position:relative; border-radius:13px; background:linear-gradient(145deg,#244c3b,#47774e 58%,#aecb78); }
+    .demo-sun { position:absolute; width:55px; height:55px; right:18%; top:15%; border-radius:50%; background:#e3edb1; box-shadow:0 0 45px #f4efb478; }
+    .demo-hill { position:absolute; width:125%; height:85%; left:-12%; bottom:-52%; border-radius:50% 50% 0 0; background:#1f4033; transform:rotate(-9deg); }
+    .demo-hill.back { width:110%; height:67%; left:35%; bottom:-39%; background:#739460; transform:rotate(13deg); }
+    .demo-play { z-index:2; width:47px; height:47px; display:grid; place-items:center; padding-left:3px; border:1px solid #ffffff80; border-radius:50%; background:#ffffff25; color:white; backdrop-filter:blur(6px); }
+    .demo-scan { position:absolute; z-index:1; left:0; right:0; height:2px; background:#daf4b8; box-shadow:0 0 16px #d9ffb8; animation:demoScan 4s ease-in-out infinite; }
+    .demo-timeline { display:grid; grid-template-columns:46px 1fr 32px; align-items:center; gap:9px; margin-top:15px; color:#7c8980; font-size:9px; }
+    .demo-track { height:4px; overflow:hidden; border-radius:5px; background:#e8eee5; }
+    .demo-track i { display:block; width:38%; height:100%; border-radius:5px; background:#83ae66; animation:demoProgress 4s ease-in-out infinite; }
+    .demo-quality { display:flex; justify-content:space-between; gap:10px; margin-top:18px; padding:13px; border:1px solid #edf0ec; border-radius:11px; background:#fbfcfa; }
+    .demo-quality strong,.demo-quality small { display:block; }
+    .demo-quality strong { color:#33493b; font-size:10px; }
+    .demo-quality small { margin-top:3px; color:#849087; font-size:9px; }
+    .demo-quality b { align-self:center; padding:5px 9px; border-radius:7px; background:#edf5e7; color:#5a8347; font-size:9px; }
+    .demo-foot { display:flex; align-items:center; gap:7px; margin-top:12px; color:#8a958d; font-size:9px; }
+    .demo-foot span { color:#66904f; font-size:12px; }
+    .landing-section { padding:83px 28px; }
+    .landing-section.soft { background:#f2f6ef; }
+    .landing-container { max-width:1104px; margin:auto; }
+    .landing-heading { max-width:620px; margin:0 auto 38px; text-align:center; }
+    .landing-heading .landing-kicker { justify-content:center; }
+    .landing-heading h2 { margin:12px 0 9px; color:var(--deep); font-size:clamp(27px,4vw,39px); letter-spacing:-1.8px; line-height:1.12; }
+    .landing-heading p { margin:0; color:#738078; font-size:14px; }
+    .feature-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:15px; }
+    .feature-card { padding:23px; border:1px solid #e6ebe4; border-radius:15px; background:white; transition:transform .2s,box-shadow .2s; }
+    .feature-card:hover { transform:translateY(-4px); box-shadow:0 15px 30px #19392d0d; }
+    .feature-icon { width:39px; height:39px; display:grid; place-items:center; border-radius:12px; background:#edf5e8; color:#5b8747; font-size:19px; font-weight:750; }
+    .feature-card h3 { margin:17px 0 7px; color:#263a2e; font-size:15px; }
+    .feature-card p { margin:0; color:#748078; font-size:12px; line-height:1.7; }
+    .steps-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; counter-reset:steps; }
+    .step-card { min-height:185px; position:relative; padding:20px; border:1px solid #e4e9e2; border-radius:15px; background:#fff; }
+    .step-number { width:29px; height:29px; display:grid; place-items:center; border-radius:9px; background:var(--deep); color:#d7efb4; font-size:11px; font-weight:750; }
+    .step-card h3 { margin:18px 0 6px; color:#263a2e; font-size:14px; }
+    .step-card p { margin:0; color:#748078; font-size:12px; line-height:1.65; }
+    .step-card:after { content:""; position:absolute; width:34px; height:1px; right:-27px; top:34px; background:#9cba89; }
+    .step-card:last-child:after { display:none; }
+    .landing-note { margin:22px auto 0; color:#8a958d; font-size:10px; text-align:center; }
+    .quality-band { display:grid; grid-template-columns:1fr auto; gap:30px; align-items:center; padding:28px 32px; border-radius:17px; background:var(--deep); color:white; }
+    .quality-band h2 { margin:0 0 6px; font-size:21px; letter-spacing:-.5px; }
+    .quality-band p { max-width:650px; margin:0; color:#cad8ce; font-size:12px; line-height:1.7; }
+    .quality-pills { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
+    .quality-pills span { padding:8px 10px; border:1px solid #ffffff25; border-radius:8px; color:#e7f0e7; font-size:10px; white-space:nowrap; }
+    .landing-bottom { padding:62px 28px; text-align:center; }
+    .landing-bottom h2 { margin:0 0 9px; color:var(--deep); font-size:30px; letter-spacing:-1px; }
+    .landing-bottom p { margin:0 0 21px; color:#748078; font-size:13px; }
+    .landing-footer { max-width:1104px; margin:auto; padding:19px 28px 25px; display:flex; justify-content:space-between; gap:12px; border-top:1px solid #e8ede7; color:#89948d; font-size:10px; }
+    @keyframes demoScan { 0%,100% { top:12%; opacity:.2; } 50% { top:88%; opacity:.9; } }
+    @keyframes demoProgress { 0%,15% { width:8%; } 75%,100% { width:88%; } }
+    @keyframes demoPulse { 50% { box-shadow:0 0 0 5px #83ae6626; opacity:.6; } }
+    @media(max-width:850px) { .landing-hero { grid-template-columns:1fr; gap:42px; padding-top:55px; } .landing-hero-copy { max-width:580px; } .landing-demo-wrap { max-width:600px; width:100%; margin:auto; } .quality-band { grid-template-columns:1fr; } .quality-pills { justify-content:flex-start; } }
+    @media(max-width:620px) { .landing-nav { height:66px; padding:0 17px; } .landing-nav .brand { font-size:16px; } .landing-nav .brand-mark { width:30px; height:30px; } .landing-links { display:none; } .landing-actions { gap:7px; } .landing-actions .landing-btn { min-height:37px; padding:0 11px; font-size:11px; } .landing-hero { padding:48px 20px 61px; gap:35px; } .landing-hero h1 { font-size:48px; letter-spacing:-3px; } .landing-hero-copy { font-size:14px; } .landing-demo { padding:15px; border-radius:17px; } .demo-video { height:155px; } .landing-section { padding:61px 20px; } .feature-grid,.steps-grid { grid-template-columns:1fr; gap:11px; } .feature-card { padding:19px; } .step-card { min-height:0; } .step-card:after { display:none; } .quality-band { padding:23px; } .landing-bottom { padding:50px 20px; } .landing-footer { padding:18px 20px 22px; flex-direction:column; } }
+    @media(prefers-reduced-motion:reduce) { .landing *, .landing *:before, .landing *:after { animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important; transition-duration:.01ms!important; } }
+
+    .auth-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(340px, 1fr) minmax(420px, 1fr);
+      background: #fff
+    }
+
+    .auth-aside {
+      background: #19392d;
+      color: #fff;
+      padding: 54px clamp(30px, 7vw, 110px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 100vh;
+      position: relative;
+      overflow: hidden
+    }
+
+    .auth-aside:after {
+      content: '';
+      position: absolute;
+      width: 470px;
+      height: 470px;
+      border: 1px solid #ffffff18;
+      border-radius: 50%;
+      right: -180px;
+      bottom: 70px;
+      box-shadow: 0 0 0 55px #ffffff08, 0 0 0 110px #ffffff05
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -.6px;
+      color: inherit;
+      text-decoration: none;
+      position: relative;
+      z-index: 1
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--lime);
+      color: var(--deep);
+      display: grid;
+      place-items: center;
+      font-size: 17px
+    }
+
+    .aside-copy {
+      position: relative;
+      z-index: 1;
+      max-width: 470px;
+      margin: 55px 0
+    }
+
+    .aside-copy .kicker {
+      color: #b5d89c;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase
+    }
+
+    .aside-copy h1 {
+      font-size: clamp(40px, 5vw, 66px);
+      line-height: 1.04;
+      letter-spacing: -3.4px;
+      margin: 18px 0
+    }
+
+    .aside-copy h1 span {
+      color: var(--lime)
+    }
+
+    .aside-copy p {
+      color: #c1d1c7;
+      max-width: 400px;
+      font-size: 16px
+    }
+
+    .trust-list {
+      display: grid;
+      gap: 14px;
+      margin-top: 34px;
+      color: #e3eee5;
+      font-size: 13px
+    }
+
+    .trust-list span:before {
+      content: '✓';
+      display: inline-grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      background: #ffffff15;
+      color: var(--lime);
+      border-radius: 8px;
+      margin-right: 10px
+    }
+
+    .aside-foot {
+      font-size: 11px;
+      color: #aabdb1;
+      z-index: 1
+    }
+
+    .auth-main {
+      padding: 40px 26px;
+      display: grid;
+      place-items: center
+    }
+
+    .auth-card {
+      width: min(100%, 420px)
+    }
+
+    .auth-card h2 {
+      font-size: 28px;
+      letter-spacing: -1px;
+      margin: 0 0 5px
+    }
+
+    .auth-card>p {
+      color: var(--muted);
+      margin: 0 0 25px
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px;
+      background: #f1f4f0;
+      border-radius: 11px;
+      margin-bottom: 23px
+    }
+
+    .auth-tab {
+      border: 0;
+      background: none;
+      padding: 9px;
+      border-radius: 8px;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12px
+    }
+
+    .auth-tab.active {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px #17251f12
+    }
+
+    .field {
+      margin-bottom: 15px
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px
+    }
+
+    .field input {
+      width: 100%;
+      border: 1px solid #dfe6df;
+      border-radius: 9px;
+      padding: 11px 12px;
+      background: white;
+      outline: none
+    }
+
+    .field input:focus {
+      border-color: #6c9a59;
+      box-shadow: 0 0 0 3px #7db05c20
+    }
+
+    .field .hint {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 5px
+    }
+
+    .full {
+      width: 100%
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 9px;
+      padding: 11px 15px;
+      background: var(--deep);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      transition: .16s
+    }
+
+    .btn:hover {
+      background: var(--deep2);
+      transform: translateY(-1px)
+    }
+
+    .btn.light {
+      background: #f1f5ee;
+      color: #355b34
+    }
+
+    .btn.danger {
+      background: #fff0ef;
+      color: var(--red)
+    }
+
+    .btn.outline {
+      background: white;
+      border: 1px solid var(--line);
+      color: var(--ink)
+    }
+
+    .auth-switch {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 18px
+    }
+
+    .text-btn {
+      border: 0;
+      background: none;
+      color: #4a7c3e;
+      font-weight: 700;
+      padding: 0
+    }
+
+    .form-error {
+      color: #aa3333;
+      background: #fff2f1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin: 0 0 13px;
+      font-size: 12px
+    }
+
+    .app-shell {
+      min-height: 100vh
+    }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 245px;
+      background: #19392d;
+      color: #fff;
+      padding: 23px 15px;
+      display: flex;
+      flex-direction: column;
+      z-index: 4
+    }
+
+    .sidebar .brand {
+      padding: 0 10px 24px;
+      border-bottom: 1px solid #ffffff1c
+    }
+
+    .side-label {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+      color: #a4b9aa;
+      padding: 22px 10px 9px
+    }
+
+    .nav {
+      display: grid;
+      gap: 5px
+    }
+
+    .nav button {
+      width: 100%;
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      color: #cfddd2;
+      padding: 11px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600
+    }
+
+    .nav button.active,
+    .nav button:hover {
+      background: #ffffff14;
+      color: white
+    }
+
+    .nav-icon {
+      width: 19px;
+      text-align: center;
+      font-size: 15px
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      border-top: 1px solid #ffffff1c;
+      padding-top: 14px
+    }
+
+    .user-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px
+    }
+
+    .avatar {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      background: #d8e8c9;
+      color: #2e5933;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      object-fit: cover
+    }
+
+    .user-mini-copy {
+      min-width: 0;
+      flex: 1
+    }
+
+    .user-mini-copy strong,
+    .user-mini-copy small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    .user-mini-copy strong {
+      font-size: 12px
+    }
+
+    .user-mini-copy small {
+      font-size: 10px;
+      color: #b7c8bc
+    }
+
+    .logout {
+      border: 0;
+      background: transparent;
+      color: #c8d7cc;
+      padding: 8px
+    }
+
+    .content {
+      margin-left: 245px;
+      min-height: 100vh
+    }
+
+    .topbar {
+      height: 70px;
+      background: #ffffffd9;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 34px;
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      backdrop-filter: blur(10px)
+    }
+
+    .crumb {
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .crumb strong {
+      color: var(--ink)
+    }
+
+    .top-user {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      font-weight: 700
+    }
+
+    .top-user .avatar {
+      width: 31px;
+      height: 31px
+    }
+
+    .main {
+      max-width: 1140px;
+      margin: auto;
+      padding: 34px
+    }
+
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 24px
+    }
+
+    .page-head h1 {
+      font-size: 27px;
+      letter-spacing: -1px;
+      margin: 0 0 4px
+    }
+
+    .page-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px
+    }
+
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow)
+    }
+
+    .compress-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(240px, .7fr);
+      gap: 18px;
+      align-items: start
+    }
+
+    .compress-panel {
+      padding: 23px
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 750;
+      margin: 0 0 4px;
+      letter-spacing: -.2px
+    }
+
+    .panel-desc {
+      color: var(--muted);
+      font-size: 11px;
+      margin: 0 0 19px
+    }
+
+    .dropzone {
+      border: 1.5px dashed #cbd8cb;
+      border-radius: 12px;
+      min-height: 178px;
+      background: #fbfcfa;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 19px;
+      transition: .2s
+    }
+
+    .dropzone.drag {
+      border-color: #74a456;
+      background: #f5faef
+    }
+
+    .drop-icon {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 9px;
+      border-radius: 12px;
+      background: #eff6e9;
+      color: #538441;
+      display: grid;
+      place-items: center;
+      font-size: 18px
+    }
+
+    .dropzone h3 {
+      font-size: 13px;
+      margin: 0 0 3px
+    }
+
+    .dropzone p {
+      margin: 0 0 12px;
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    .formats {
+      font-size: 9px !important;
+      margin: 10px 0 0 !important
+    }
+
+    .file-row {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: #f7f9f6;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 12px
+    }
+
+    .file-row.show {
+      display: flex
+    }
+
+    .file-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: #eaf3e2;
+      color: #557c46
+    }
+
+    .file-copy {
+      min-width: 0;
+      flex: 1
+    }
+
+    .file-copy strong,
+    .file-copy small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    .file-copy strong {
+      font-size: 11px
+    }
+
+    .file-copy small {
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    .x-btn {
+      border: 0;
+      background: none;
+      color: var(--muted);
+      font-size: 19px
+    }
+
+    .quality-title {
+      font-size: 11px;
+      font-weight: 700;
+      margin: 18px 0 9px
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px
+    }
+
+    .preset {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px;
+      background: #fff;
+      text-align: left
+    }
+
+    .preset.active {
+      background: #f4f9ee;
+      border-color: #77a65e
+    }
+
+    .preset strong,
+    .preset small {
+      display: block
+    }
+
+    .preset strong {
+      font-size: 10px
+    }
+
+    .preset small {
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 2px
+    }
+
+    .slider-head,
+    .slider-foot {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px
+    }
+
+    .slider-head {
+      margin: 14px 0 4px;
+      font-weight: 700
+    }
+
+    .slider-head span {
+      color: var(--green)
+    }
+
+    .slider-foot {
+      color: #8a978d
+    }
+
+    input[type=range] {
+      width: 100%;
+      accent-color: #609147
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 17px
+    }
+
+    .action-row .micro {
+      font-size: 9px;
+      color: var(--muted);
+      line-height: 1.4
+    }
+
+    .status {
+      display: none;
+      background: #f5f8f3;
+      padding: 11px;
+      border-radius: 9px;
+      margin-top: 14px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(120deg, #f4f8ef, #f1f7f8, #f4f8ef);
+      background-size: 220% 220%;
+      animation: statusGlow 5s ease infinite;
+      border: 1px solid #e1eadb
+    }
+
+    .status.show {
+      display: block
+    }
+
+    .status-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      margin-bottom: 7px
+    }
+
+    .status-head span:first-child { display:flex; align-items:center; gap:7px; }
+    .status-head span:first-child::before { content:""; width:8px; height:8px; border-radius:50%; background:#9bb486; }
+    .status.is-uploading .status-head span:first-child::before { background:#4e90bf; animation: dotPulse 1s ease-in-out infinite; }
+    .status.is-compressing .status-head span:first-child::before { background:#73a94f; animation: dotPulse .75s ease-in-out infinite; }
+    .status.is-complete .status-head span:first-child::before { content:"✓"; width:14px; height:14px; background:#73a94f; color:white; font-size:10px; display:grid; place-items:center; }
+    .status-steps { display:grid; grid-template-columns:repeat(3, 1fr); gap:7px; margin:10px 0; }
+    .status-step { display:flex; align-items:center; gap:6px; color:#858d82; font-size:9px; font-weight:650; transition:color .2s; }
+    .status-step i { width:17px; height:17px; flex:0 0 17px; display:grid; place-items:center; border-radius:50%; background:#e4e9e1; font-style:normal; font-size:9px; transition:all .25s; }
+    .status-step.active { color:#47713a; }
+    .status-step.active i { background:#dcebd2; box-shadow:0 0 0 3px #eaf3e5; }
+    .status-step.done i { background:#79ac58; color:white; }
+    .status-note { display:flex; align-items:center; gap:8px; margin-top:9px; color:var(--muted); font-size:10px; }
+    .status-orbit { width:18px; height:18px; position:relative; flex:0 0 18px; }
+    .status-orbit i { position:absolute; width:5px; height:5px; border-radius:50%; background:#80ad65; animation: orbit 1.3s ease-in-out infinite; }
+    .status-orbit i:nth-child(2) { left:8px; animation-delay:.2s; }
+    .status-orbit i:nth-child(3) { top:8px; animation-delay:.4s; }
+    .status.is-complete .status-orbit { display:none; }
+    .status.is-error { background:#fff7f5; border-color:#f0d7d1; animation:none; }
+    .status.is-error .status-head span:first-child { color:#a7463e; }
+    .status.is-error .status-head span:first-child::before { background:#c35c50; animation:none; }
+    .status.is-error .progress-fill { background:#c35c50; animation:none; }
+    .status.is-error .status-orbit { display:none; }
+    .status-note-copy { flex:1; }
+    .status-elapsed { margin-left:auto; white-space:nowrap; font-variant-numeric:tabular-nums; }
+
+    .progress-track {
+      height: 5px;
+      background: #e1e9df;
+      border-radius: 5px;
+      overflow: hidden
+    }
+
+    .progress-fill {
+      position:relative;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #70a64f, #a4cd76, #70a64f);
+      background-size:200% 100%;
+      border-radius:5px;
+      transition: width .35s ease;
+      animation: progressShine 1.8s linear infinite
+    }
+    @keyframes statusGlow { 0%,100% { background-position:0% 50% } 50% { background-position:100% 50% } }
+    @keyframes progressShine { to { background-position:200% 0 } }
+    @keyframes dotPulse { 50% { box-shadow:0 0 0 5px #79ac5826; transform:scale(1.12); } }
+    @keyframes orbit { 0%,100% { transform:translate(1px,1px) scale(.75); opacity:.5 } 50% { transform:translate(5px,5px) scale(1.2); opacity:1 } }
+    @keyframes skeletonSweep { to { background-position:-200% 0; } }
+    .skeleton { color:transparent!important; border-radius:7px; background:linear-gradient(100deg,#edf0eb 25%,#f8f9f7 42%,#edf0eb 60%); background-size:200% 100%; animation:skeletonSweep 1.35s ease-in-out infinite; }
+    .skeleton-line { height:11px; margin:8px 0; }
+    .skeleton-line.wide { width:68%; }
+    .skeleton-line.short { width:38%; }
+    .skeleton-video { height:115px; border-radius:8px; }
+    .skeleton-actions { height:34px; width:165px; border-radius:8px; margin-top:12px; }
+    @media (prefers-reduced-motion: reduce) { .status, .progress-fill, .status-orbit i, .status-head span:first-child::before, .skeleton { animation:none !important; } }
+
+    .result {
+      display: none;
+      padding: 13px;
+      background: #f2f8ed;
+      border: 1px solid #deead5;
+      border-radius: 10px;
+      margin-top: 13px
+    }
+
+    .result.show {
+      display: block
+    }
+
+    .result strong {
+      font-size: 12px
+    }
+
+    .result-stats {
+      display: flex;
+      gap: 12px;
+      margin: 9px 0 12px
+    }
+
+    .result-stats span {
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    .result-stats b {
+      display: block;
+      font-size: 12px;
+      color: var(--ink)
+    }
+
+    .video-compare, .conversion-card { margin-top: 14px; }
+    .video-compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+    .video-preview { min-width: 0; }
+    .video-preview strong { display: block; margin-bottom: 6px; font-size: 11px; }
+    .video-preview video { display: block; width: 100%; max-height: 300px; background: #111; border-radius: 8px; }
+    .conversion-list { display: grid; gap: 16px; padding: 16px; }
+    .conversion-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 0; }
+    .conversion-title { display:flex; justify-content:space-between; gap:12px; align-items:start; margin-bottom:10px; }
+    .conversion-title strong { overflow-wrap:anywhere; }
+    .conversion-meta { color:var(--muted); font-size:12px; margin-top:4px; }
+    .conversion-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .old-original { color:var(--muted); font-size:12px; }
+    @media(max-width:700px) { .video-compare-grid { grid-template-columns:1fr; } .status-steps { gap:3px; } .status-step { font-size:8px; gap:4px; } .status-note { align-items:flex-start; } }
+
+    .side-info {
+      padding: 19px
+    }
+
+    .side-info h2 {
+      font-size: 13px;
+      margin: 0 0 4px
+    }
+
+    .side-info>p {
+      font-size: 10px;
+      color: var(--muted);
+      margin: 0 0 13px
+    }
+
+    .info-item {
+      display: flex;
+      gap: 9px;
+      padding: 11px 0;
+      border-top: 1px solid #eff1ee
+    }
+
+    .info-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #eff6e9;
+      color: #58864a;
+      display: grid;
+      place-items: center;
+      flex: none
+    }
+
+    .info-item strong {
+      font-size: 10px;
+      display: block;
+      margin: 1px 0 3px
+    }
+
+    .info-item small {
+      font-size: 9px;
+      color: var(--muted);
+      line-height: 1.4;
+      display: block
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 13px;
+      margin-bottom: 16px
+    }
+
+    .stat-card {
+      padding: 15px 17px
+    }
+
+    .stat-card small {
+      color: var(--muted);
+      font-size: 10px
+    }
+
+    .stat-card strong {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -.7px;
+      margin-top: 3px
+    }
+
+    .table-panel {
+      overflow: hidden
+    }
+
+    .table-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center
+    }
+
+    .table-head h2 {
+      font-size: 13px;
+      margin: 0
+    }
+
+    .table-wrap {
+      overflow: auto
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap
+    }
+
+    th {
+      text-align: left;
+      color: #89948c;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: .65px;
+      padding: 11px 15px;
+      background: #fafbfa
+    }
+
+    td {
+      padding: 12px 15px;
+      border-top: 1px solid #eff1ee;
+      font-size: 10px
+    }
+
+    td.filename {
+      font-weight: 700;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .table-action {
+      border: 0;
+      background: none;
+      color: #4f7c43;
+      font-weight: 700;
+      font-size: 10px;
+      padding: 5px
+    }
+
+    .table-action.delete {
+      color: #b95050
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 35px;
+      font-size: 11px
+    }
+
+    .profile-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 17px
+    }
+
+    .settings-panel {
+      padding: 20px
+    }
+
+    .settings-panel h2 {
+      font-size: 13px;
+      margin: 0 0 4px
+    }
+
+    .settings-panel>p {
+      font-size: 10px;
+      color: var(--muted);
+      margin: 0 0 17px
+    }
+
+    .profile-top {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      padding-bottom: 17px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 17px
+    }
+
+    .big-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #e7efdf;
+      display: grid;
+      place-items: center;
+      color: #547b46;
+      font-size: 22px;
+      font-weight: 800
+    }
+
+    .picture-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px
+    }
+
+    .picture-actions .btn {
+      padding: 7px 10px;
+      font-size: 10px
+    }
+
+    .settings-divider {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: 19px 0
+    }
+
+    .settings-form {
+      max-width: 500px
+    }
+
+    .inline-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px
+    }
+
+    .otp-box {
+      display: none;
+      background: #f6f9f3;
+      padding: 12px;
+      border-radius: 9px;
+      margin-top: 10px
+    }
+
+    .otp-box.show {
+      display: block
+    }
+
+    .danger-zone {
+      border-color: #f0d9d7
+    }
+
+    .danger-zone h2 {
+      color: #9d4141
+    }
+
+    .danger-zone .btn {
+      margin-top: 7px
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: #13251ccc;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 18px
+    }
+
+    .modal {
+      width: min(100%, 420px);
+      background: #fff;
+      border-radius: 15px;
+      padding: 22px;
+      box-shadow: 0 25px 90px #0003
+    }
+
+    .modal h2 {
+      font-size: 17px;
+      margin: 0 0 5px
+    }
+
+    .modal p {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 0 0 15px
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 20;
+      background: #203a2d;
+      color: white;
+      padding: 11px 15px;
+      border-radius: 9px;
+      font-size: 11px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: .2s;
+      pointer-events: none;
+      max-width: min(450px, calc(100% - 32px));
+      box-shadow: var(--shadow)
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: none
+    }
+
+    .mobile-brand {
+      display: none
+    }
+
+    @media(max-width:950px) {
+      .compress-grid {
+        grid-template-columns: 1fr
+      }
+
+      .side-info {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0 12px
+      }
+
+      .side-info h2,
+      .side-info>p {
+        grid-column: 1/-1
+      }
+
+      .profile-layout {
+        grid-template-columns: 1fr
+      }
+    }
+
+    @media(max-width:680px) {
+      .auth-shell {
+        grid-template-columns: 1fr
+      }
+
+      .auth-aside {
+        display: none
+      }
+
+      .auth-main {
+        min-height: 100vh;
+        padding: 24px
+      }
+
+      .sidebar {
+        width: auto;
+        height: 62px;
+        inset: auto 0 0;
+        padding: 5px 12px;
+        flex-direction: row;
+        justify-content: center
+      }
+
+      .sidebar .brand,
+      .side-label,
+      .sidebar-foot {
+        display: none
+      }
+
+      .nav {
+        display: flex;
+        width: 100%;
+        justify-content: space-around;
+        gap: 3px
+      }
+
+      .nav button {
+        width: auto;
+        min-width: 76px;
+        display: grid;
+        justify-items: center;
+        gap: 0;
+        padding: 5px 7px;
+        font-size: 9px
+      }
+
+      .nav-icon {
+        font-size: 15px
+      }
+
+      .content {
+        margin-left: 0;
+        padding-bottom: 62px
+      }
+
+      .topbar {
+        height: 58px;
+        padding: 0 16px
+      }
+
+      .top-user {
+        font-size: 0
+      }
+
+      .top-user .avatar {
+        font-size: 12px
+      }
+
+      .main {
+        padding: 22px 15px
+      }
+
+      .page-head {
+        align-items: flex-start
+      }
+
+      .page-head h1 {
+        font-size: 23px
+      }
+
+      .compress-panel {
+        padding: 16px
+      }
+
+      .stats-grid {
+        gap: 7px
+      }
+
+      .stat-card {
+        padding: 11px
+      }
+
+      .stat-card strong {
+        font-size: 17px
+      }
+
+      .side-info {
+        display: block
+      }
+
+      .inline-fields {
+        grid-template-columns: 1fr
+      }
+
+      .table-head {
+        padding: 13px
+      }
+
+      .profile-top {
+        align-items: flex-start
+      }
+
+      .result-stats {
+        gap: 7px
+      }
+
+      .result-stats b {
+        font-size: 10px
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+
+      *,
+      *:before,
+      *:after {
+        transition: none !important
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <section id="landingView" class="landing">
+    <header class="landing-nav">
+      <a class="brand" href="#home"><span class="brand-mark">â–¶</span>clipwise</a>
+      <nav class="landing-links" aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#quality-guide">Quality</a></nav>
+      <div class="landing-actions"><button class="landing-btn secondary" type="button" data-open-auth="login">Sign in</button><button class="landing-btn" type="button" data-open-auth="register">Get started</button></div>
+    </header>
+    <main id="home">
+      <section class="landing-hero">
+        <div>
+          <div class="landing-kicker">A clearer way to make videos smaller</div>
+          <h1>Keep the moment.<br><span>Lose the extra size.</span></h1>
+          <p class="landing-hero-copy">Compress a video, choose the quality that suits you, then preview and download the result. Your completed conversions stay together in your account.</p>
+          <div class="landing-cta"><button class="landing-btn" type="button" data-open-auth="register">Start compressing <span aria-hidden="true">â†’</span></button><a class="landing-btn secondary" href="#how-it-works" style="display:inline-flex;align-items:center;text-decoration:none">See how it works</a></div>
+          <div class="landing-fineprint">MP4, MOV, MKV, AVI and WebM Â· Up to 500 MB per video</div>
+        </div>
+        <div class="landing-demo-wrap" aria-label="Animated illustration of a video being compressed">
+          <div class="landing-demo-glow"></div>
+          <div class="landing-demo">
+            <div class="demo-top"><span class="demo-window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="demo-window-label">YOUR VIDEO WORKSPACE</span><span style="width:26px"></span></div>
+            <div class="demo-stage-label"><span>Preview your video</span><span class="demo-live">Ready to compare</span></div>
+            <div class="demo-video"><span class="demo-sun"></span><span class="demo-hill back"></span><span class="demo-hill"></span><span class="demo-play" aria-hidden="true">â–¶</span><span class="demo-scan"></span></div>
+            <div class="demo-timeline"><span>00:00</span><span class="demo-track"><i></i></span><span>00:18</span></div>
+            <div class="demo-quality"><span><strong>Balanced quality</strong><small>Choose a preset or fine-tune it</small></span><b>CRF 28</b></div>
+            <div class="demo-foot"><span>âœ“</span> Compare original and compressed versions before downloading</div>
+          </div>
+        </div>
+      </section>
+      <section class="landing-section" id="features">
+        <div class="landing-container">
+          <div class="landing-heading"><div class="landing-kicker">What you get</div><h2>Everything you need to make a confident choice</h2><p>Simple controls up front, useful details after every conversion.</p></div>
+          <div class="feature-grid">
+            <article class="feature-card"><div class="feature-icon">â–¤</div><h3>Choose your quality</h3><p>Pick Best quality, Balanced or Smaller file. Fine-tune the CRF slider when you want more control over the trade-off.</p></article>
+            <article class="feature-card"><div class="feature-icon">â–·</div><h3>Compare before download</h3><p>Play the original and compressed videos side by side. Check the picture and sound before you keep the new copy.</p></article>
+            <article class="feature-card"><div class="feature-icon">â—·</div><h3>Your conversions in one place</h3><p>See file names, sizes, quality settings and conversion dates in your account history. Download or remove stored conversions.</p></article>
+            <article class="feature-card"><div class="feature-icon">â†‘</div><h3>Know what is happening</h3><p>Follow upload and compression progress, see elapsed time, and get a clear message if something needs attention.</p></article>
+            <article class="feature-card"><div class="feature-icon">â—‰</div><h3>Account-based access</h3><p>Your history and stored video links require your signed-in account. Manage your profile and stored conversions from your workspace.</p></article>
+            <article class="feature-card"><div class="feature-icon">âœ“</div><h3>Common video formats</h3><p>Upload MP4, MOV, MKV, AVI or WebM files up to 500 MB and receive a compressed MP4 copy.</p></article>
+          </div>
+        </div>
+      </section>
+      <section class="landing-section soft" id="how-it-works">
+        <div class="landing-container">
+          <div class="landing-heading"><div class="landing-kicker">How it works</div><h2>Three steps from upload to download</h2><p>The workspace guides you through each stage and keeps the original available for comparison.</p></div>
+          <div class="steps-grid">
+            <article class="step-card"><div class="step-number">01</div><h3>Choose a video</h3><p>Select a supported file from your device. The workspace shows its name, format and size before you start.</p></article>
+            <article class="step-card"><div class="step-number">02</div><h3>Set the quality</h3><p>Choose a preset or adjust the slider. Lower CRF favors picture quality; higher CRF favors a smaller output.</p></article>
+            <article class="step-card"><div class="step-number">03</div><h3>Compare and keep</h3><p>Watch both versions, review the size change, then download the MP4. Successful conversions appear in My videos.</p></article>
+          </div>
+          <p class="landing-note">Compression results depend on the source video and quality setting. Some videos may not become smaller.</p>
+        </div>
+      </section>
+      <section class="landing-section" id="quality-guide">
+        <div class="landing-container quality-band"><div><h2>Quality that fits this video</h2><p>Best quality (CRF 22) keeps more detail and usually makes a larger file. Balanced (CRF 28) is a good starting point. Smaller file (CRF 33) applies stronger compression. You can preview both versions before deciding.</p></div><div class="quality-pills"><span>Best quality Â· CRF 22</span><span>Balanced Â· CRF 28</span><span>Smaller file Â· CRF 33</span></div></div>
+      </section>
+      <section class="landing-bottom"><h2>Ready to see how your video looks?</h2><p>Choose a file, select a quality and compare the result in your workspace.</p><button class="landing-btn" type="button" data-open-auth="register">Create your workspace <span aria-hidden="true">â†’</span></button></section>
+    </main>
+    <footer class="landing-footer"><span>Clipwise Â· Video compression workspace</span><span>MP4, MOV, MKV, AVI and WebM Â· Up to 500 MB</span></footer>
+  </section>
+  <section id="authView" class="auth-shell hidden">
+    <aside class="auth-aside"><a class="brand" href="#"><span class="brand-mark">▶</span>clipwise</a>
+      <div class="aside-copy">
+        <div class="kicker">YOUR PRIVATE VIDEO WORKSPACE</div>
+        <h1>Make room<br>for <span>what matters.</span></h1>
+        <p>Compress, organize and download your videos in one secure place. Your conversions stay tied to your account.
+        </p>
+        <div class="trust-list"><span>Your files are private to your account</span><span>Keep a searchable conversion
+            history</span><span>Control your profile and stored videos</span></div>
+      </div>
+      <div class="aside-foot">Clipwise · Simple, secure video compression</div>
+    </aside>
+    <main class="auth-main">
+      <div class="auth-card">
+        <div class="mobile-brand brand" style="color:#19392d;margin-bottom:25px"><span
+            class="brand-mark">▶</span>clipwise</div>
+        <div id="authFormWrap">
+          <h2 id="authTitle">Welcome back</h2>
+          <p id="authSubtitle">Sign in to continue to your workspace.</p>
+          <div class="auth-tabs"><button class="auth-tab active" data-mode="login" type="button">Sign in</button><button
+              class="auth-tab" data-mode="register" type="button">Create account</button></div>
+          <form id="authForm">
+            <div id="usernameField" class="field hidden"><label for="username">Username</label><input id="username"
+                autocomplete="username" minlength="3" maxlength="32" placeholder="e.g. alex_m"></div>
+            <div id="emailField" class="field hidden"><label for="email">Email address</label><input id="email"
+                type="email" autocomplete="email" maxlength="254" placeholder="you@example.com"></div>
+            <div id="loginField" class="field"><label for="login">Email or username</label><input id="login"
+                autocomplete="username" placeholder="Your email or username" required></div>
+            <div id="passwordField" class="field"><label for="password">Password</label><input id="password"
+                type="password" autocomplete="current-password" minlength="10" maxlength="128"
+                placeholder="At least 10 characters" required>
+              <div id="passwordHint" class="hint hidden">Use 10+ characters with at least one letter and one number.
+              </div>
+            </div>
+            <div id="authError" class="form-error hidden"></div><button id="authSubmit" class="btn full"
+              type="submit">Sign in</button>
+          </form>
+          <div class="auth-switch" id="authSwitch">New to Clipwise? <button class="text-btn" data-switch="register"
+              type="button">Create an account</button></div>
+        </div>
+        <div id="verifyWrap" class="hidden">
+          <h2>Verify your email</h2>
+          <p id="verifyText">Enter the 6-digit code we sent to your inbox.</p>
+          <form id="verifyForm">
+            <div class="field"><label for="verifyEmail">Email address</label><input id="verifyEmail" type="email"
+                autocomplete="email" required></div>
+            <div class="field"><label for="verifyCode">Verification code</label><input id="verifyCode"
+                inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000"
+                required></div>
+            <div id="verifyError" class="form-error hidden"></div><button class="btn full" type="submit">Verify and
+              continue</button>
+          </form>
+          <div class="auth-switch"><button id="resendVerify" class="text-btn" type="button">Send a new code</button> ·
+            <button id="backLogin" class="text-btn" type="button">Back to sign in</button>
+          </div>
+        </div>
+        <div style="margin-top:20px;text-align:center"><button id="backHome" class="text-btn" type="button">Back to Clipwise home</button></div>
+      </div>
+    </main>
+  </section>
+  <section id="appView" class="app-shell hidden">
+    <aside class="sidebar"><a class="brand" href="#"><span class="brand-mark">▶</span>clipwise</a>
+      <div class="side-label">Workspace</div>
+      <nav class="nav"><button class="active" data-page="compress"><span
+            class="nav-icon">＋</span>Compress</button><button data-page="history"><span class="nav-icon">▤</span>My
+          videos</button><button data-page="profile"><span class="nav-icon">◉</span>Profile settings</button></nav>
+      <div class="sidebar-foot">
+        <div class="user-mini"><img id="sideAvatar" class="avatar" alt="">
+          <div class="user-mini-copy"><strong id="sideName">Account</strong><small id="sideEmail"></small></div><button
+            id="logout" class="logout" title="Sign out" aria-label="Sign out">↗</button>
+        </div>
+      </div>
+    </aside>
+    <div class="content">
+      <header class="topbar">
+        <div class="crumb">Workspace <span> / </span><strong id="crumbPage">Compress</strong></div>
+        <div class="top-user"><img id="topAvatar" class="avatar" alt=""><span id="topName"></span></div>
+      </header>
+      <main class="main">
+        <section id="page-compress" class="page">
+          <div class="page-head">
+            <div>
+              <h1>Good to see you, <span id="greeting"></span></h1>
+              <p>Reduce video file size to save storage and make sharing easier. Preview both versions before downloading.</p>
+            </div>
+          </div>
+          <div class="compress-grid">
+            <section class="panel compress-panel">
+              <h2 class="panel-title">Compress a video</h2>
+              <p class="panel-desc">Your original stays saved alongside the compressed copy, so you can compare quality and download the version you prefer.</p>
+              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose video or drop file">
+                <div>
+                  <div class="drop-icon">↑</div>
+                  <h3>Drop your video here</h3>
+                  <p>or browse files on your device</p><button id="choose" class="btn" type="button">Choose
+                    video</button>
+                  <p class="formats">MP4, MOV, MKV, AVI or WebM · Up to 500 MB</p>
+                </div>
+              </div><input id="file" class="hidden" type="file"
+                accept="video/mp4,video/quicktime,video/x-matroska,video/x-msvideo,video/webm,.mp4,.mov,.mkv,.avi,.webm">
+              <div id="fileRow" class="file-row"><span class="file-badge">▶</span><span class="file-copy"><strong
+                    id="fileName"></strong><small id="fileMeta"></small></span><button id="removeFile" class="x-btn"
+                  aria-label="Remove file" type="button">×</button></div>
+              <div class="quality-title">Compression quality</div>
+              <div class="presets"><button type="button" class="preset" data-crf="22"><strong>Best
+                    quality</strong><small>CRF 22 · larger output</small></button><button type="button"
+                  class="preset active" data-crf="28"><strong>Balanced</strong><small>CRF 28 ·
+                    recommended</small></button><button type="button" class="preset" data-crf="33"><strong>Smaller
+                    file</strong><small>CRF 33 · more compression</small></button></div>
+              <div class="slider-head"><label for="quality">Fine-tune</label><span id="qualityLabel">Balanced</span>
+              </div><input id="quality" type="range" min="18" max="35" value="28">
+              <div class="slider-foot"><span>Higher quality</span><span>Smaller output</span></div>
+              <div class="action-row"><button class="btn" id="compress" disabled>Compress video&nbsp; →</button><span
+                  class="micro">Your account history records the filename, size, quality and time for each successful
+                  conversion.</span></div>
+              <div id="status" class="status is-uploading" role="status" aria-live="off">
+                <div class="status-head"><span id="statusText" aria-live="polite">Uploading your video</span><span id="statusPercent">0%</span></div>
+                <div class="status-steps"><span class="status-step active" data-step="upload"><i>1</i> Upload</span><span class="status-step" data-step="compress"><i>2</i> Compress</span><span class="status-step" data-step="ready"><i>3</i> Ready</span></div>
+                <div class="progress-track"><div id="progress" class="progress-fill"></div></div>
+                <div class="status-note"><span class="status-orbit" aria-hidden="true"><i></i><i></i><i></i></span><span class="status-note-copy" id="statusNote">Sending your video securely to the compressor.</span><span class="status-elapsed" id="statusElapsed" aria-hidden="true" title="Time elapsed">0:00</span></div>
+              </div>
+              <div id="result" class="result" aria-live="polite"></div>
+            </section>
+            <aside class="panel side-info">
+              <h2>Your workspace</h2>
+              <p>Simple tools, clear records, full account control.</p>
+              <div class="info-item"><span class="info-mark">◈</span>
+                <div><strong>Account-only files</strong><small>Downloads and history require your signed-in
+                    account.</small></div>
+              </div>
+              <div class="info-item"><span class="info-mark">▤</span>
+                <div><strong>Conversion records</strong><small>Review file names, sizes, quality and dates in My
+                    activity.</small></div>
+              </div>
+              <div class="info-item"><span class="info-mark">⌘</span>
+                <div><strong>You stay in control</strong><small>Delete a conversion or remove all account data from
+                    Profile settings.</small></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+        <section id="page-history" class="page hidden">
+          <div class="page-head">
+            <div>
+              <h1>My activity</h1>
+              <p>Your latest conversions and stored files.</p>
+            </div><button class="btn" data-page="compress">Compress a video&nbsp; +</button>
+          </div>
+          <div class="stats-grid">
+            <div class="panel stat-card"><small>Total conversions</small><strong id="statCount">—</strong></div>
+            <div class="panel stat-card"><small>Original storage processed</small><strong id="statOriginal">—</strong>
+            </div>
+            <div class="panel stat-card"><small>Space saved</small><strong id="statSaved">—</strong></div>
+          </div>
+          <section class="panel table-panel">
+            <div class="table-head">
+              <div><h2>Your videos</h2><p>Play the original and compressed versions to check quality. Keep whichever works for you.</p></div><button class="btn light" id="refreshHistory">Refresh</button>
+            </div>
+            <div class="conversion-list" id="historyRows"><div class="empty-state">Loading your videos…</div></div>
+          </section>
+        </section>
+        <section id="page-profile" class="page hidden">
+          <div class="page-head">
+            <div>
+              <h1>Profile settings</h1>
+              <p>Manage your identity, security and account data.</p>
+            </div>
+          </div>
+          <div class="profile-layout">
+            <section class="panel settings-panel">
+              <h2>Personal profile</h2>
+              <p>Update how your account appears in Clipwise.</p>
+              <div class="profile-top"><img id="bigAvatar" class="big-avatar" alt="Profile picture">
+                <div><strong id="profileDisplayName"></strong>
+                  <div class="picture-actions"><label class="btn light" for="pictureInput">Upload picture</label><input
+                      id="pictureInput" class="hidden" type="file" accept="image/jpeg,image/png,image/webp"><button
+                      class="btn outline" id="removePicture" type="button">Remove</button></div><small
+                    style="font-size:9px;color:var(--muted)">JPG, PNG or WebP · maximum 2 MB</small>
+                </div>
+              </div>
+              <form id="profileForm" class="settings-form">
+                <div class="field"><label for="editUsername">Username</label><input id="editUsername"
+                    autocomplete="username" minlength="3" maxlength="32" required></div>
+                <div class="field"><label>Email address</label><input id="currentEmail" disabled>
+                  <div class="hint">Changing your email requires a code sent to the new address.</div>
+                </div><button class="btn" type="submit">Save profile</button>
+              </form>
+              <hr class="settings-divider">
+              <h2>Change email address</h2>
+              <p>We’ll verify the new address with a one-time code before changing your account.</p>
+              <form id="emailRequestForm" class="settings-form">
+                <div class="inline-fields">
+                  <div class="field"><label for="newEmail">New email address</label><input id="newEmail" type="email"
+                      autocomplete="email" required></div>
+                  <div class="field"><label for="emailCurrentPassword">Current password</label><input
+                      id="emailCurrentPassword" type="password" autocomplete="current-password" required></div>
+                </div><button class="btn light" type="submit">Send verification code</button>
+              </form>
+              <form id="emailConfirmForm" class="otp-box settings-form">
+                <div class="field"><label for="emailCode">Code sent to new email</label><input id="emailCode"
+                    inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></div>
+                <button class="btn" type="submit">Verify and update email</button>
+              </form>
+              <hr class="settings-divider">
+              <h2>Change password</h2>
+              <p>We’ll send a confirmation code to your current verified email.</p>
+              <form id="passwordRequestForm" class="settings-form">
+                <input id="passwordFormUsername" type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
+                <div class="field"><label for="passwordCurrent">Current password</label><input id="passwordCurrent"
+                    type="password" autocomplete="current-password" required></div><button class="btn light"
+                  type="submit">Send password code</button>
+              </form>
+              <form id="passwordConfirmForm" class="otp-box settings-form">
+                <div class="inline-fields">
+                  <div class="field"><label for="passwordCode">Email code</label><input id="passwordCode"
+                      inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></div>
+                  <div class="field"><label for="newPassword">New password</label><input id="newPassword"
+                      type="password" minlength="10" maxlength="128" autocomplete="new-password" required></div>
+                </div>
+                <div class="hint" style="margin-bottom:10px">Use at least 10 characters with a letter and a number.
+                  You’ll need to sign in again after changing it.</div><button class="btn" type="submit">Verify and
+                  change password</button>
+              </form>
+            </section>
+            <aside class="panel settings-panel danger-zone">
+              <h2>Delete account</h2>
+              <p>Permanently delete your account, profile image, conversion history and all compressed files stored for
+                you. This cannot be undone.</p><button id="deleteAccount" class="btn danger" type="button">Delete my
+                account</button>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+  </section>
+  <div id="deleteModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2>Delete your account?</h2>
+      <p>This permanently removes your account, conversion history, profile picture and compressed videos.</p>
+      <form id="deleteForm">
+        <input id="deleteFormUsername" type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
+        <div class="field"><label for="deletePassword">Confirm with your password</label><input id="deletePassword"
+            type="password" autocomplete="current-password" required></div>
+        <div id="deleteError" class="form-error hidden"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button id="cancelDelete" class="btn outline"
+            type="button">Cancel</button><button class="btn danger" type="submit">Delete permanently</button></div>
+      </form>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id); let user = null, selectedFile = null, authMode = 'login', pendingEmail = ''; let toastTimer;
+      const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3600) }
+      async function api(url, options = {}) { const opts = { credentials: 'same-origin', ...options, headers: { ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(options.headers || {}) } }; const r = await fetch(url, opts); let data = {}; try { data = await r.json() } catch { } if (!r.ok) { if (r.status === 401 && url != '/auth/login') showAuth(); throw new Error(data.detail || 'Something went wrong. Please try again.') } return data }
+      function errorBox(id, error) { const box = $(id); if (!box) return; box.textContent = error.message || String(error); box.classList.remove('hidden') }
+      function clearError(id) { $(id)?.classList.add('hidden') }
+      function initials(name) { return (name || 'U').trim().slice(0, 1).toUpperCase() }
+      function avatarUrl() { return user?.profile_picture ? `/profile/pictures/${encodeURIComponent(user.profile_picture)}?v=${Date.now()}` : '' }
+      function paintAvatar(img) { const url = avatarUrl(); if (url) { img.src = url; img.style.display = 'block'; img.alt = `${user.username} profile picture`; img.onerror = () => { img.removeAttribute('src'); img.alt = initials(user.username); img.style.display = 'grid' } } else { img.removeAttribute('src'); img.alt = initials(user?.username); img.style.display = 'grid' } }
+      function renderUser() { if (!user) return;['sideAvatar', 'topAvatar', 'bigAvatar'].forEach(id => paintAvatar($(id))); $('sideName').textContent = user.username; $('sideEmail').textContent = user.email; $('topName').textContent = user.username; $('greeting').textContent = user.username; $('profileDisplayName').textContent = user.username; $('editUsername').value = user.username; $('currentEmail').value = user.email; $('passwordFormUsername').value = user.username; $('deleteFormUsername').value = user.username }
+      function showLanding() { user=null; $('appView').classList.add('hidden'); $('authView').classList.add('hidden'); $('landingView').classList.remove('hidden') }
+      function showAuth() { user = null; $('landingView').classList.add('hidden'); $('appView').classList.add('hidden'); $('authView').classList.remove('hidden'); $('verifyWrap').classList.add('hidden'); $('authFormWrap').classList.remove('hidden') }
+      function openAuth(mode) { showAuth(); setAuthMode(mode); if (mode==='login') $('login').focus(); else $('username').focus() }
+      async function showApp(nextPage = 'compress') { try { const data = await api('/auth/me'); if (!data.user) return showLanding(); user = data.user; $('landingView').classList.add('hidden'); $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); renderUser(); navigate(nextPage) } catch { showLanding() } }
+      function navigate(page) { document.querySelectorAll('.page').forEach(el => el.classList.toggle('hidden', el.id !== `page-${page}`)); document.querySelectorAll('.nav [data-page]').forEach(el => el.classList.toggle('active', el.dataset.page === page)); $('crumbPage').textContent = { compress: 'Compress', history: 'My videos', profile: 'Profile settings' }[page] || 'Workspace'; if (page === 'history') loadHistory() }
+      document.querySelectorAll('.auth-tab').forEach(b => b.addEventListener('click', () => setAuthMode(b.dataset.mode))); document.querySelectorAll('[data-switch]').forEach(b => b.addEventListener('click', () => setAuthMode(b.dataset.switch)));
+      document.querySelectorAll('[data-open-auth]').forEach(b => b.addEventListener('click', () => openAuth(b.dataset.openAuth))); $('backHome').addEventListener('click', showLanding);
+      function setAuthMode(mode) { authMode = mode; const register = mode === 'register'; document.querySelectorAll('.auth-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode)); $('authTitle').textContent = register ? 'Create your account' : 'Welcome back'; $('authSubtitle').textContent = register ? 'Set up your private video workspace.' : 'Sign in to continue to your workspace.'; $('usernameField').classList.toggle('hidden', !register); $('emailField').classList.toggle('hidden', !register); $('loginField').classList.toggle('hidden', register); $('username').disabled = !register; $('username').required = register; $('email').disabled = !register; $('email').required = register; $('login').disabled = register; $('login').required = !register; $('passwordHint').classList.toggle('hidden', !register); $('password').autocomplete = register ? 'new-password' : 'current-password'; $('authSubmit').textContent = register ? 'Create account' : 'Sign in'; $('authSwitch').innerHTML = register ? 'Already have an account? <button class="text-btn" data-switch="login" type="button">Sign in</button>' : 'New to Clipwise? <button class="text-btn" data-switch="register" type="button">Create an account</button>'; document.querySelectorAll('[data-switch]').forEach(b => b.addEventListener('click', () => setAuthMode(b.dataset.switch), { once: true })); clearError('authError') }
+      $('authForm').addEventListener('submit', async e => { e.preventDefault(); clearError('authError'); const submit = $('authSubmit'); submit.disabled = true; try { if (authMode === 'register') { const result = await api('/auth/register', { method: 'POST', body: JSON.stringify({ username: $('username').value.trim(), email: $('email').value.trim(), password: $('password').value }) }); pendingEmail = result.email; $('verifyEmail').value = pendingEmail; $('verifyText').textContent = `Enter the 6-digit code sent to ${pendingEmail}. It expires in 10 minutes.`; $('authFormWrap').classList.add('hidden'); $('verifyWrap').classList.remove('hidden'); toast(result.message) } else { const result = await api('/auth/login', { method: 'POST', body: JSON.stringify({ login: $('login').value.trim(), password: $('password').value }) }); user = result.user; $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); renderUser(); navigate('compress') } } catch (err) { if (authMode === 'login' && err.message.includes('Verify your email')) { pendingEmail = $('login').value.includes('@') ? $('login').value.trim() : ''; $('verifyEmail').value = pendingEmail; $('verifyText').textContent = 'Verify the email address on your account to finish signing in.'; $('authFormWrap').classList.add('hidden'); $('verifyWrap').classList.remove('hidden') } else errorBox('authError', err) } finally { submit.disabled = false } });
+      $('verifyForm').addEventListener('submit', async e => { e.preventDefault(); clearError('verifyError'); pendingEmail = $('verifyEmail').value.trim(); try { const result = await api('/auth/verify-email', { method: 'POST', body: JSON.stringify({ email: pendingEmail, code: $('verifyCode').value.trim() }) }); user = result.user; $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); renderUser(); navigate('compress'); toast('Your email is verified. Welcome to Clipwise.') } catch (err) { errorBox('verifyError', err) } });
+      $('resendVerify').addEventListener('click', async () => { pendingEmail = $('verifyEmail').value.trim(); try { const d = await api('/auth/resend-verification', { method: 'POST', body: JSON.stringify({ email: pendingEmail }) }); toast(d.message) } catch (err) { toast(err.message) } }); $('backLogin').addEventListener('click', () => { $('verifyWrap').classList.add('hidden'); $('authFormWrap').classList.remove('hidden'); setAuthMode('login') });
+      document.querySelectorAll('.nav [data-page],.page-head [data-page]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.page))); $('logout').addEventListener('click', async () => { try { await api('/auth/logout', { method: 'POST', body: '{}' }) } catch { } showAuth(); toast('You have signed out.') });
+      let selected = null, busy = false, compressionPoll = null, elapsedTimer = null, elapsedStarted = 0; const validExt = ['mp4', 'mov', 'mkv', 'avi', 'webm']; function sizeText(bytes) { return bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(2)} MB` }
+      function setElapsed() { const seconds = Math.floor((Date.now() - elapsedStarted) / 1000); $('statusElapsed').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` }
+      function startElapsed() { clearInterval(elapsedTimer); elapsedStarted = Date.now(); setElapsed(); elapsedTimer = setInterval(setElapsed, 1000) }
+      function stopElapsed() { clearInterval(elapsedTimer); elapsedTimer = null }
+      function chooseFile(file) { if (!file) return; const ext = file.name.split('.').pop().toLowerCase(); if (!validExt.includes(ext)) { toast('Choose an MP4, MOV, MKV, AVI or WebM file.'); return } if (file.size > 500 * 1048576) { toast('That file is over the 500 MB limit.'); return } if (!file.size) { toast('This file is empty.'); return } selected = file; $('fileName').textContent = file.name; $('fileMeta').textContent = `${sizeText(file.size)} · ${ext.toUpperCase()}`; $('fileRow').classList.add('show'); $('compress').disabled = busy; $('result').classList.remove('show') }
+      $('choose').addEventListener('click', e => { e.stopPropagation(); $('file').click() }); $('dropzone').addEventListener('click', e => { if (e.target.id !== 'choose') $('file').click() }); $('dropzone').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click() } }); $('file').addEventListener('change', () => { chooseFile($('file').files[0]); $('file').value = '' }); $('removeFile').addEventListener('click', () => { selected = null; $('fileRow').classList.remove('show'); $('compress').disabled = true; $('result').classList.remove('show') });['dragenter', 'dragover'].forEach(ev => $('dropzone').addEventListener(ev, e => { e.preventDefault(); $('dropzone').classList.add('drag') }));['dragleave', 'drop'].forEach(ev => $('dropzone').addEventListener(ev, e => { e.preventDefault(); $('dropzone').classList.remove('drag') })); $('dropzone').addEventListener('drop', e => chooseFile(e.dataTransfer.files[0]));
+      function setQuality(v) { $('quality').value = v; document.querySelectorAll('.preset').forEach(b => b.classList.toggle('active', Number(b.dataset.crf) === Number(v))); $('qualityLabel').textContent = v <= 23 ? 'Best quality' : v <= 29 ? 'Balanced' : v <= 32 ? 'Smaller file' : 'Smallest file' } document.querySelectorAll('.preset').forEach(b => b.addEventListener('click', () => setQuality(b.dataset.crf))); $('quality').addEventListener('input', () => setQuality($('quality').value));
+      function progress(value, label) { const box = $('status'); box.classList.add('show'); box.classList.remove('is-error'); const stage = value >= 100 ? 'ready' : /compress|optimizing|prepar/i.test(label) ? 'compress' : 'upload'; box.classList.toggle('is-uploading', stage === 'upload'); box.classList.toggle('is-compressing', stage === 'compress'); box.classList.toggle('is-complete', stage === 'ready'); $('statusText').textContent = label; $('statusPercent').textContent = `${value}%`; $('progress').style.width = `${value}%`; const order = ['upload','compress','ready'], active = order.indexOf(stage); document.querySelectorAll('.status-step').forEach(el => { const i = order.indexOf(el.dataset.step); el.classList.toggle('active', i === active); el.classList.toggle('done', i < active) }); $('statusNote').textContent = stage === 'upload' ? 'Sending your video securely to the compressor' : stage === 'compress' ? 'Optimizing picture and sound. Larger videos can take a few minutes; keep this tab open.' : 'Your compressed video is ready to preview and download.' }
+      $('compress').addEventListener('click', () => {
+        if (!selected || busy) return;
+        busy = true; $('compress').disabled = true; $('result').classList.remove('show'); startElapsed();
+        progress(0, 'Uploading your video');
+        const form = new FormData(); form.append('file', selected, selected.name);
+        const req = new XMLHttpRequest();
+        req.open('POST', `/compress?crf=${encodeURIComponent($('quality').value)}`);
+        req.withCredentials = true;
+        const taskId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+        req.setRequestHeader('X-Compression-Id', taskId);
+        const startCompressionPoll = () => { clearInterval(compressionPoll); compressionPoll = setInterval(async () => {
+          try {
+            const response = await fetch(`/compress/progress/${taskId}`, { credentials: 'same-origin' });
+            if (!response.ok) return;
+            const state = await response.json();
+            if (state.stage === 'compressing') progress(35 + Math.round(Number(state.progress) * 0.65), state.message);
+            else if (state.stage === 'complete') progress(100, state.message);
+          } catch { }
+        }, 500) };
+        req.upload.onprogress = e => {
+          if (e.lengthComputable) progress(Math.min(35, Math.round(e.loaded / e.total * 35)), e.loaded < e.total ? 'Uploading your video' : 'Upload complete');
+        };
+        req.upload.onload = () => { progress(35, 'Upload complete - preparing compression'); startCompressionPoll() };
+        req.onerror = () => finishUploadError('Could not connect to the server.');
+        req.onabort = () => finishUploadError('The upload was interrupted.');
+        req.onload = () => {
+          clearInterval(compressionPoll); stopElapsed();
+          let d = {}; try { d = JSON.parse(req.responseText) } catch { }
+          if (req.status === 401) { showAuth(); return finishUploadError('Please sign in again.') }
+          if (req.status < 200 || req.status >= 300) return finishUploadError(d.detail || 'Compression failed.');
+          progress(100, 'Your video is ready');
+          $('result').innerHTML = `<strong>Compression complete &mdash; ${esc(d.filename)}</strong><div class="result-stats"><span>Original<b>${Number(d.original_size_mb).toFixed(2)} MB</b></span><span>Compressed<b>${Number(d.compressed_size_mb).toFixed(2)} MB</b></span><span>Space change<b>${Math.abs(Number(d.size_reduction_percent)).toFixed(1)}% ${Number(d.size_reduction_percent) < 0 ? 'larger' : 'smaller'}</b></span></div><div class="video-compare"><p>Play both versions and compare. Your original and compressed copy are saved in My videos.</p><div class="video-compare-grid"><div class="video-preview"><strong>Original</strong><video controls preload="metadata" src="${d.original_url}"></video></div><div class="video-preview"><strong>Compressed</strong><video controls preload="metadata" src="${d.compressed_url}"></video></div></div></div><a class="btn" href="${d.download_url}" download>Download compressed MP4</a>`;
+          $('result').classList.add('show'); busy = false; $('compress').disabled = !selected; $('compress').textContent = 'Compress another'; toast('Saved to My videos.'); loadHistory();
+        };
+        req.send(form);
+      });
+      function finishUploadError(message) { clearInterval(compressionPoll); stopElapsed(); const box=$('status'); box.classList.add('show','is-error'); box.classList.remove('is-uploading','is-compressing','is-complete'); $('statusText').textContent='Could not finish this conversion'; $('statusPercent').textContent='Needs attention'; $('statusNote').textContent=`${message} Your selected video is still here. Try again when you are ready.`; $('progress').style.width='0%'; busy=false; $('compress').disabled=!selected; $('compress').textContent='Try again'; toast(message) }
+      function dateText(value) { const d = new Date(value); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }
+      async function fetchHistory() { try { const rows = await api('/history'); const list = $('historyRows'); if (!rows.length) list.innerHTML = '<div class="empty-state">No videos yet. Choose a video to compress and both versions will appear here.</div>'; else list.innerHTML = rows.map(r => `<article class="conversion-card"><div class="conversion-title"><div><strong>${esc(r.filename)}</strong><div class="conversion-meta">${esc(dateText(r.created_at))} &middot; CRF ${esc(r.crf)}</div></div><div class="conversion-meta">${Number(r.size_reduction_percent) >= 0 ? `${Number(r.size_reduction_percent).toFixed(1)}% smaller` : `${Math.abs(Number(r.size_reduction_percent)).toFixed(1)}% larger`}</div></div><div class="conversion-meta">Original: ${Number(r.original_size_mb).toFixed(2)} MB &middot; Compressed: ${Number(r.compressed_size_mb).toFixed(2)} MB</div><div class="video-compare-grid"><div class="video-preview"><strong>Original</strong>${r.original_available ? `<video controls preload="metadata" src="${r.original_url}"></video>` : '<div class="old-original">Original upload was not retained for this older conversion.</div>'}</div><div class="video-preview"><strong>Compressed</strong><video controls preload="metadata" src="${r.compressed_url}"></video></div></div><div class="conversion-actions"><a class="btn" href="${r.download_url}" download>Download compressed MP4</a><button class="table-action delete" data-delete-video="${r.file_id}" type="button">Delete videos</button></div></article>`).join(''); $('statCount').textContent = rows.length; $('statOriginal').textContent = `${rows.reduce((s, r) => s + Number(r.original_size_mb), 0).toFixed(1)} MB`; const saved = rows.reduce((s, r) => s + Number(r.original_size_mb) - Number(r.compressed_size_mb), 0); $('statSaved').textContent = `${saved.toFixed(1)} MB`; list.querySelectorAll('[data-delete-video]').forEach(b => b.addEventListener('click', async () => { if (!confirm('Delete this conversion and both stored video files?')) return; try { await api(`/videos/${b.dataset.deleteVideo}`, { method: 'DELETE' }); toast('Videos and conversion record deleted.'); loadHistory() } catch (e) { toast(e.message) } })) } catch (e) { $('historyRows').innerHTML = `<div class="empty-state">${esc(e.message)}<br><button class="btn light" type="button" onclick="loadHistory()">Try again</button></div>` } }
+      function historySkeleton() { return Array.from({length:3},()=>'<article class="conversion-card" aria-hidden="true"><div class="skeleton skeleton-line wide"></div><div class="skeleton skeleton-line short"></div><div class="video-compare-grid"><div class="skeleton skeleton-video"></div><div class="skeleton skeleton-video"></div></div><div class="skeleton skeleton-actions"></div></article>').join('') }
+      function loadHistory() { const list=$('historyRows'); if (!list.querySelector('.conversion-card')) list.innerHTML=historySkeleton(); fetchHistory() }
+      $('refreshHistory').addEventListener('click', loadHistory);
+      $('profileForm').addEventListener('submit', async e => { e.preventDefault(); try { const d = await api('/profile', { method: 'PUT', body: JSON.stringify({ username: $('editUsername').value.trim() }) }); user = d.user; renderUser(); toast('Profile updated.') } catch (err) { toast(err.message) } });
+      $('pictureInput').addEventListener('change', async () => { const f = $('pictureInput').files[0]; if (!f) return; if (f.size > 2 * 1048576) { toast('Profile pictures must be 2 MB or smaller.'); return } const form = new FormData(); form.append('file', f); try { const d = await api('/profile/picture', { method: 'POST', body: form }); user = d.user; renderUser(); toast('Profile picture updated.') } catch (e) { toast(e.message) } finally { $('pictureInput').value = '' } });
+      $('removePicture').addEventListener('click', async () => { try { const d = await api('/profile/picture', { method: 'DELETE', body: '{}' }); user = d.user; renderUser(); toast('Profile picture removed.') } catch (e) { toast(e.message) } });
+      $('emailRequestForm').addEventListener('submit', async e => { e.preventDefault(); try { const d = await api('/profile/email/request', { method: 'POST', body: JSON.stringify({ email: $('newEmail').value.trim(), current_password: $('emailCurrentPassword').value }) }); pendingEmail = $('newEmail').value.trim(); $('emailConfirmForm').classList.add('show'); toast(d.message) } catch (err) { toast(err.message) } });
+      $('emailConfirmForm').addEventListener('submit', async e => { e.preventDefault(); try { const d = await api('/profile/email/confirm', { method: 'POST', body: JSON.stringify({ email: pendingEmail, code: $('emailCode').value.trim() }) }); user = d.user; renderUser(); $('emailConfirmForm').classList.remove('show'); $('emailRequestForm').reset(); $('emailConfirmForm').reset(); toast(d.message) } catch (err) { toast(err.message) } });
+      $('passwordRequestForm').addEventListener('submit', async e => { e.preventDefault(); try { const d = await api('/profile/password/request', { method: 'POST', body: JSON.stringify({ current_password: $('passwordCurrent').value }) }); $('passwordConfirmForm').classList.add('show'); toast(d.message) } catch (err) { toast(err.message) } });
+      $('passwordConfirmForm').addEventListener('submit', async e => { e.preventDefault(); try { const d = await api('/profile/password/confirm', { method: 'POST', body: JSON.stringify({ code: $('passwordCode').value.trim(), new_password: $('newPassword').value }) }); toast(d.message); showAuth() } catch (err) { toast(err.message) } });
+      $('deleteAccount').addEventListener('click', () => $('deleteModal').classList.remove('hidden')); $('cancelDelete').addEventListener('click', () => $('deleteModal').classList.add('hidden')); $('deleteModal').addEventListener('click', e => { if (e.target.id === 'deleteModal') $('deleteModal').classList.add('hidden') }); $('deleteForm').addEventListener('submit', async e => { e.preventDefault(); clearError('deleteError'); try { await api('/profile', { method: 'DELETE', body: JSON.stringify({ password: $('deletePassword').value }) }); $('deleteModal').classList.add('hidden'); $('deleteForm').reset(); showAuth(); toast('Your account and stored videos were deleted.') } catch (err) { errorBox('deleteError', err) } });
+      showApp();
+    })();
+  </script>
+</body>
+
+</html>
