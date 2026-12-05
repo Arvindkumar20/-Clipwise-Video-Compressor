@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#f5f7f4">
   <link rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23c5ed8d'/%3E%3Cpath d='M12 8v16l13-8z' fill='%2319392d'/%3E%3C/svg%3E">
-  <meta name="description" content="Compress videos with quality presets, side-by-side previews, progress updates and account-based conversion history.">
-  <title>Clipwise — Video workspace</title>
+  <meta name="description" content="Compress videos and resize images. Adjust quality, choose an output format, preview results and download.">
+  <title>Clipwise — Video and image tools</title>
   <style>
     :root {
       --bg: #f5f7f4;
@@ -99,6 +99,15 @@
     .demo-quality b { align-self:center; padding:5px 9px; border-radius:7px; background:#edf5e7; color:#5a8347; font-size:9px; }
     .demo-foot { display:flex; align-items:center; gap:7px; margin-top:12px; color:#8a958d; font-size:9px; }
     .demo-foot span { color:#66904f; font-size:12px; }
+    .image-demo-float { position:absolute; z-index:3; left:-25px; bottom:-30px; width:276px; display:grid; grid-template-columns:76px 1fr; align-items:center; gap:11px; padding:11px; border:1px solid #e4eae2; border-radius:14px; background:#fff; box-shadow:0 18px 45px #19392d20; transform:rotate(-3deg); animation:imageCardFloat 5s ease-in-out infinite; }
+    .image-demo-art { height:70px; position:relative; overflow:hidden; border-radius:9px; background:linear-gradient(150deg,#d5efdb,#7db899 55%,#39765d); }
+    .image-demo-art:before { content:""; position:absolute; width:24px; height:24px; top:10px; right:13px; border-radius:50%; background:#ffe7a8; box-shadow:0 0 22px #fff0c5; }
+    .image-demo-art:after { content:""; position:absolute; left:-13px; right:-12px; bottom:-27px; height:60px; border-radius:50% 50% 0 0; background:#285440; transform:rotate(-9deg); box-shadow:42px -14px 0 -5px #8db47b; }
+    .image-demo-copy strong,.image-demo-copy small,.image-demo-copy span { display:block; }
+    .image-demo-copy strong { color:#294535; font-size:10px; }
+    .image-demo-copy small { margin-top:4px; color:#738078; font-size:9px; }
+    .image-demo-copy span { width:max-content; margin-top:6px; padding:3px 6px; border-radius:5px; background:#eff6e9; color:#5a8347; font-size:8px; font-weight:750; }
+    @keyframes imageCardFloat { 0%,100% { transform:translateY(0) rotate(-3deg); } 50% { transform:translateY(-7px) rotate(-1deg); } }
     .landing-section { padding:83px 28px; }
     .landing-section.soft { background:#f2f6ef; }
     .landing-container { max-width:1104px; margin:auto; }
@@ -135,6 +144,7 @@
     @media(max-width:850px) { .landing-hero { grid-template-columns:1fr; gap:42px; padding-top:55px; } .landing-hero-copy { max-width:580px; } .landing-demo-wrap { max-width:600px; width:100%; margin:auto; } .quality-band { grid-template-columns:1fr; } .quality-pills { justify-content:flex-start; } }
     @media(max-width:620px) { .landing-nav { height:66px; padding:0 17px; } .landing-nav .brand { font-size:16px; } .landing-nav .brand-mark { width:30px; height:30px; } .landing-links { display:none; } .landing-actions { gap:7px; } .landing-actions .landing-btn { min-height:37px; padding:0 11px; font-size:11px; } .landing-hero { padding:48px 20px 61px; gap:35px; } .landing-hero h1 { font-size:48px; letter-spacing:-3px; } .landing-hero-copy { font-size:14px; } .landing-demo { padding:15px; border-radius:17px; } .demo-video { height:155px; } .landing-section { padding:61px 20px; } .feature-grid,.steps-grid { grid-template-columns:1fr; gap:11px; } .feature-card { padding:19px; } .step-card { min-height:0; } .step-card:after { display:none; } .quality-band { padding:23px; } .landing-bottom { padding:50px 20px; } .landing-footer { padding:18px 20px 22px; flex-direction:column; } }
     @media(prefers-reduced-motion:reduce) { .landing *, .landing *:before, .landing *:after { animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important; transition-duration:.01ms!important; } }
+    @media(max-width:620px) { .image-demo-float { left:6px; bottom:-24px; width:min(276px,calc(100% - 12px)); } }
 
     .auth-shell {
       min-height: 100vh;
@@ -891,6 +901,13 @@
       font-size: 12px;
       color: var(--ink)
     }
+    .image-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; margin:18px 0; }
+    .image-options label { display:grid; gap:6px; color:var(--muted); font-size:11px; font-weight:700; }
+    .image-options input,.image-options select { width:100%; min-height:42px; padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:white; color:var(--ink); font:inherit; }
+    .image-options input[type=range] { padding:0; accent-color:var(--green); }
+    .image-preview { display:block; max-width:100%; max-height:420px; margin:16px auto; border-radius:10px; object-fit:contain; }
+    .image-result-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    @media(max-width:620px) { .image-options { grid-template-columns:1fr 1fr; } }
 
     .video-compare, .conversion-card { margin-top: 14px; }
     .video-compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
@@ -1254,7 +1271,7 @@
 
       .nav button {
         width: auto;
-        min-width: 76px;
+        min-width: 62px;
         display: grid;
         justify-items: center;
         gap: 0;
@@ -1352,17 +1369,17 @@
   <section id="landingView" class="landing">
     <header class="landing-nav">
       <a class="brand" href="#home"><span class="brand-mark">â–¶</span>clipwise</a>
-      <nav class="landing-links" aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#quality-guide">Quality</a></nav>
+      <nav class="landing-links" aria-label="Main navigation"><a href="#features">Features</a><a href="#image-tools">Image tools</a><a href="#how-it-works">How it works</a><a href="#quality-guide">Quality</a></nav>
       <div class="landing-actions"><button class="landing-btn secondary" type="button" data-open-auth="login">Sign in</button><button class="landing-btn" type="button" data-open-auth="register">Get started</button></div>
     </header>
     <main id="home">
       <section class="landing-hero">
         <div>
-          <div class="landing-kicker">A clearer way to make videos smaller</div>
+          <div class="landing-kicker">One simple workspace for videos and images</div>
           <h1>Keep the moment.<br><span>Lose the extra size.</span></h1>
-          <p class="landing-hero-copy">Compress a video, choose the quality that suits you, then preview and download the result. Your completed conversions stay together in your account.</p>
+          <p class="landing-hero-copy">Compress videos or resize images. Adjust quality, choose the format you need, preview the result and download it from one simple workspace.</p>
           <div class="landing-cta"><button class="landing-btn" type="button" data-open-auth="register">Start compressing <span aria-hidden="true">â†’</span></button><a class="landing-btn secondary" href="#how-it-works" style="display:inline-flex;align-items:center;text-decoration:none">See how it works</a></div>
-          <div class="landing-fineprint">MP4, MOV, MKV, AVI and WebM Â· Up to 500 MB per video</div>
+          <div class="landing-fineprint">Videos: MP4, MOV, MKV, AVI, WebM · Images: JPG, PNG, WebP, GIF, BMP, TIFF</div>
         </div>
         <div class="landing-demo-wrap" aria-label="Animated illustration of a video being compressed">
           <div class="landing-demo-glow"></div>
@@ -1374,6 +1391,7 @@
             <div class="demo-quality"><span><strong>Balanced quality</strong><small>Choose a preset or fine-tune it</small></span><b>CRF 28</b></div>
             <div class="demo-foot"><span>âœ“</span> Compare original and compressed versions before downloading</div>
           </div>
+          <div class="image-demo-float" aria-label="Animated image resizing preview"><div class="image-demo-art"></div><div class="image-demo-copy"><strong>Image resized</strong><small>2400 × 1600 → 1200 × 800</small><span>JPG · PNG · WebP · GIF</span></div></div>
         </div>
       </section>
       <section class="landing-section" id="features">
@@ -1389,13 +1407,24 @@
           </div>
         </div>
       </section>
+      <section class="landing-section soft" id="image-tools">
+        <div class="landing-container">
+          <div class="landing-heading"><div class="landing-kicker">Now in Clipwise</div><h2>Videos and images, together</h2><p>Resize images to the dimensions you need, tune output quality and convert between six popular formats.</p></div>
+          <div class="feature-grid">
+            <article class="feature-card"><div class="feature-icon">↔</div><h3>Resize without stretching</h3><p>Set maximum width and height. Clipwise keeps the image proportions and shows the output dimensions before download.</p></article>
+            <article class="feature-card"><div class="feature-icon">◉</div><h3>Choose quality and format</h3><p>Adjust quality and export JPG, PNG, WebP, GIF, BMP or TIFF. Transparent pixels are handled when converting formats.</p></article>
+            <article class="feature-card"><div class="feature-icon">▤</div><h3>Find image work in history</h3><p>Each completed image conversion is saved to your account, with its preview, settings and download link.</p></article>
+          </div>
+          <div style="margin-top:24px;text-align:center"><button class="landing-btn" type="button" data-open-auth="register">Try the image tools <span aria-hidden="true">→</span></button></div>
+        </div>
+      </section>
       <section class="landing-section soft" id="how-it-works">
         <div class="landing-container">
-          <div class="landing-heading"><div class="landing-kicker">How it works</div><h2>Three steps from upload to download</h2><p>The workspace guides you through each stage and keeps the original available for comparison.</p></div>
+          <div class="landing-heading"><div class="landing-kicker">How it works</div><h2>Three steps from upload to download</h2><p>Choose a video to compress or an image to resize, then set the output you want.</p></div>
           <div class="steps-grid">
-            <article class="step-card"><div class="step-number">01</div><h3>Choose a video</h3><p>Select a supported file from your device. The workspace shows its name, format and size before you start.</p></article>
-            <article class="step-card"><div class="step-number">02</div><h3>Set the quality</h3><p>Choose a preset or adjust the slider. Lower CRF favors picture quality; higher CRF favors a smaller output.</p></article>
-            <article class="step-card"><div class="step-number">03</div><h3>Compare and keep</h3><p>Watch both versions, review the size change, then download the MP4. Successful conversions appear in My videos.</p></article>
+            <article class="step-card"><div class="step-number">01</div><h3>Choose a video or image</h3><p>Select a supported file from your device. The workspace shows its name, format and size before you start.</p></article>
+            <article class="step-card"><div class="step-number">02</div><h3>Set your output</h3><p>Choose video quality or set image dimensions, image quality and your preferred output format.</p></article>
+            <article class="step-card"><div class="step-number">03</div><h3>Preview and download</h3><p>Check the result, then download it. Finished videos and images are saved in their separate history lists.</p></article>
           </div>
           <p class="landing-note">Compression results depend on the source video and quality setting. Some videos may not become smaller.</p>
         </div>
@@ -1405,7 +1434,7 @@
       </section>
       <section class="landing-bottom"><h2>Ready to see how your video looks?</h2><p>Choose a file, select a quality and compare the result in your workspace.</p><button class="landing-btn" type="button" data-open-auth="register">Create your workspace <span aria-hidden="true">â†’</span></button></section>
     </main>
-    <footer class="landing-footer"><span>Clipwise Â· Video compression workspace</span><span>MP4, MOV, MKV, AVI and WebM Â· Up to 500 MB</span></footer>
+    <footer class="landing-footer"><span>Clipwise · Video and image workspace</span><span>Compress videos · Resize and convert images</span></footer>
   </section>
   <section id="authView" class="auth-shell hidden">
     <aside class="auth-aside"><a class="brand" href="#"><span class="brand-mark">▶</span>clipwise</a>
@@ -1471,7 +1500,7 @@
     <aside class="sidebar"><a class="brand" href="#"><span class="brand-mark">▶</span>clipwise</a>
       <div class="side-label">Workspace</div>
       <nav class="nav"><button class="active" data-page="compress"><span
-            class="nav-icon">＋</span>Compress</button><button data-page="history"><span class="nav-icon">▤</span>My
+            class="nav-icon">＋</span>Videos</button><button data-page="images"><span class="nav-icon">▧</span>Images</button><button data-page="history"><span class="nav-icon">▤</span>My
           videos</button><button data-page="profile"><span class="nav-icon">◉</span>Profile settings</button></nav>
       <div class="sidebar-foot">
         <div class="user-mini"><img id="sideAvatar" class="avatar" alt="">
@@ -1548,6 +1577,27 @@
             </aside>
           </div>
         </section>
+        <section id="page-images" class="page hidden">
+          <div class="page-head"><div><h1>Resize an image</h1><p>Choose a size, adjust quality, and download your image in the format you need.</p></div></div>
+          <div class="compress-grid">
+            <section class="panel compress-panel">
+              <h2 class="panel-title">Image tools</h2>
+              <p class="panel-desc">Upload JPG, PNG, WebP, GIF, BMP or TIFF. Animated images use their first frame.</p>
+              <div class="field"><label for="imageFile">Choose an image</label><input id="imageFile" type="file" accept="image/*,.tif,.tiff,.bmp,.ico"></div>
+              <div id="imageFileMeta" class="micro" style="margin-top:9px">Maximum upload: 25 MB</div>
+              <div class="image-options">
+                <label>Maximum width (px)<input id="imageWidth" type="number" min="1" max="12000" value="1920"></label>
+                <label>Maximum height (px)<input id="imageHeight" type="number" min="1" max="12000" value="1920"></label>
+                <label>Download format<select id="imageFormat"><option value="webp">WebP</option><option value="jpg">JPG</option><option value="png">PNG</option><option value="gif">GIF</option><option value="bmp">BMP</option><option value="tiff">TIFF</option></select></label>
+                <label>Quality: <span id="imageQualityLabel">85%</span><input id="imageQuality" type="range" min="1" max="100" value="85"></label>
+              </div>
+              <p class="micro">Aspect ratio is preserved and images are fitted inside the selected dimensions. Quality affects detail in JPG, WebP and GIF; PNG, BMP and TIFF are lossless. Transparent areas turn white when saving as JPG.</p>
+              <button class="btn" id="resizeImage" type="button" disabled>Resize image&nbsp; →</button>
+              <div id="imageResult" class="result" aria-live="polite"></div>
+            </section>
+            <aside class="panel side-info"><h2>Image processing</h2><p>Each finished image is saved to your account’s image history.</p><div class="info-item"><span class="info-mark">↔</span><div><strong>Resize with proportions</strong><small>Set a maximum width and height without stretching the image.</small></div></div><div class="info-item"><span class="info-mark">◉</span><div><strong>Choose image quality</strong><small>Use the slider to balance detail and file size for JPG and WebP.</small></div></div></aside>
+          </div>
+        </section>
         <section id="page-history" class="page hidden">
           <div class="page-head">
             <div>
@@ -1566,6 +1616,10 @@
               <div><h2>Your videos</h2><p>Play the original and compressed versions to check quality. Keep whichever works for you.</p></div><button class="btn light" id="refreshHistory">Refresh</button>
             </div>
             <div class="conversion-list" id="historyRows"><div class="empty-state">Loading your videos…</div></div>
+          </section>
+          <section class="panel table-panel" style="margin-top:16px">
+            <div class="table-head"><div><h2>Your images</h2><p>Previously resized images, with their output settings and downloads.</p></div></div>
+            <div class="conversion-list" id="imageHistoryRows"><div class="empty-state">Loading your images…</div></div>
           </section>
         </section>
         <section id="page-profile" class="page hidden">
@@ -1673,7 +1727,7 @@
       function showAuth() { user = null; $('landingView').classList.add('hidden'); $('appView').classList.add('hidden'); $('authView').classList.remove('hidden'); $('verifyWrap').classList.add('hidden'); $('authFormWrap').classList.remove('hidden') }
       function openAuth(mode) { showAuth(); setAuthMode(mode); if (mode==='login') $('login').focus(); else $('username').focus() }
       async function showApp(nextPage = 'compress') { try { const data = await api('/auth/me'); if (!data.user) return showLanding(); user = data.user; $('landingView').classList.add('hidden'); $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); renderUser(); navigate(nextPage) } catch { showLanding() } }
-      function navigate(page) { document.querySelectorAll('.page').forEach(el => el.classList.toggle('hidden', el.id !== `page-${page}`)); document.querySelectorAll('.nav [data-page]').forEach(el => el.classList.toggle('active', el.dataset.page === page)); $('crumbPage').textContent = { compress: 'Compress', history: 'My videos', profile: 'Profile settings' }[page] || 'Workspace'; if (page === 'history') loadHistory() }
+      function navigate(page) { document.querySelectorAll('.page').forEach(el => el.classList.toggle('hidden', el.id !== `page-${page}`)); document.querySelectorAll('.nav [data-page]').forEach(el => el.classList.toggle('active', el.dataset.page === page)); $('crumbPage').textContent = { compress: 'Videos', images: 'Images', history: 'My videos', profile: 'Profile settings' }[page] || 'Workspace'; if (page === 'history') loadHistory() }
       document.querySelectorAll('.auth-tab').forEach(b => b.addEventListener('click', () => setAuthMode(b.dataset.mode))); document.querySelectorAll('[data-switch]').forEach(b => b.addEventListener('click', () => setAuthMode(b.dataset.switch)));
       document.querySelectorAll('[data-open-auth]').forEach(b => b.addEventListener('click', () => openAuth(b.dataset.openAuth))); $('backHome').addEventListener('click', showLanding);
       function setAuthMode(mode) { authMode = mode; const register = mode === 'register'; document.querySelectorAll('.auth-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode)); $('authTitle').textContent = register ? 'Create your account' : 'Welcome back'; $('authSubtitle').textContent = register ? 'Set up your private video workspace.' : 'Sign in to continue to your workspace.'; $('usernameField').classList.toggle('hidden', !register); $('emailField').classList.toggle('hidden', !register); $('loginField').classList.toggle('hidden', register); $('username').disabled = !register; $('username').required = register; $('email').disabled = !register; $('email').required = register; $('login').disabled = register; $('login').required = !register; $('passwordHint').classList.toggle('hidden', !register); $('password').autocomplete = register ? 'new-password' : 'current-password'; $('authSubmit').textContent = register ? 'Create account' : 'Sign in'; $('authSwitch').innerHTML = register ? 'Already have an account? <button class="text-btn" data-switch="login" type="button">Sign in</button>' : 'New to Clipwise? <button class="text-btn" data-switch="register" type="button">Create an account</button>'; document.querySelectorAll('[data-switch]').forEach(b => b.addEventListener('click', () => setAuthMode(b.dataset.switch), { once: true })); clearError('authError') }
@@ -1681,6 +1735,24 @@
       $('verifyForm').addEventListener('submit', async e => { e.preventDefault(); clearError('verifyError'); pendingEmail = $('verifyEmail').value.trim(); try { const result = await api('/auth/verify-email', { method: 'POST', body: JSON.stringify({ email: pendingEmail, code: $('verifyCode').value.trim() }) }); user = result.user; $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); renderUser(); navigate('compress'); toast('Your email is verified. Welcome to Clipwise.') } catch (err) { errorBox('verifyError', err) } });
       $('resendVerify').addEventListener('click', async () => { pendingEmail = $('verifyEmail').value.trim(); try { const d = await api('/auth/resend-verification', { method: 'POST', body: JSON.stringify({ email: pendingEmail }) }); toast(d.message) } catch (err) { toast(err.message) } }); $('backLogin').addEventListener('click', () => { $('verifyWrap').classList.add('hidden'); $('authFormWrap').classList.remove('hidden'); setAuthMode('login') });
       document.querySelectorAll('.nav [data-page],.page-head [data-page]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.page))); $('logout').addEventListener('click', async () => { try { await api('/auth/logout', { method: 'POST', body: '{}' }) } catch { } showAuth(); toast('You have signed out.') });
+      let imageFile = null, imageResultUrl = null;
+      $('imageQuality').addEventListener('input', () => $('imageQualityLabel').textContent = `${$('imageQuality').value}%`);
+      $('imageFile').addEventListener('change', () => { imageFile = $('imageFile').files[0] || null; imageResultUrl = null; $('imageResult').classList.remove('show'); $('resizeImage').disabled = !imageFile; $('imageFileMeta').textContent = imageFile ? `${esc(imageFile.name)} · ${sizeText(imageFile.size)}${imageFile.size > 25 * 1048576 ? ' · Over the 25 MB limit' : ''}` : 'Maximum upload: 25 MB'; if (imageFile && imageFile.size > 25 * 1048576) $('resizeImage').disabled = true });
+      $('resizeImage').addEventListener('click', async () => {
+        if (!imageFile) return;
+        const button = $('resizeImage'); button.disabled = true; button.textContent = 'Resizing…';
+        const form = new FormData(); form.append('file', imageFile);
+        const params = new URLSearchParams({ width: $('imageWidth').value, height: $('imageHeight').value, quality: $('imageQuality').value, format: $('imageFormat').value });
+        try {
+          const response = await fetch(`/images/resize?${params}`, { method: 'POST', body: form, credentials: 'same-origin' });
+          if (!response.ok) { let message = 'Image processing failed.'; try { message = (await response.json()).detail || message } catch {} throw new Error(message) }
+          const result = await response.json();
+          imageResultUrl = result.preview_url;
+          $('imageResult').innerHTML = `<strong>Image ready</strong><div class="conversion-meta">${result.output_width} × ${result.output_height} · ${sizeText(result.output_size_bytes)}</div><img class="image-preview" src="${result.preview_url}" alt="Resized image preview"><div class="image-result-actions"><a class="btn" href="${result.download_url}">Download ${esc(result.filename)}</a></div>`;
+          $('imageResult').classList.add('show'); toast('Image resized and saved to image history.'); fetchImageHistory();
+        } catch (error) { toast(error.message); $('imageResult').classList.remove('show') }
+        finally { button.disabled = !imageFile || imageFile.size > 25 * 1048576; button.textContent = 'Resize image →' }
+      });
       let selected = null, busy = false, compressionPoll = null, elapsedTimer = null, elapsedStarted = 0; const validExt = ['mp4', 'mov', 'mkv', 'avi', 'webm']; function sizeText(bytes) { return bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(2)} MB` }
       function setElapsed() { const seconds = Math.floor((Date.now() - elapsedStarted) / 1000); $('statusElapsed').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` }
       function startElapsed() { clearInterval(elapsedTimer); elapsedStarted = Date.now(); setElapsed(); elapsedTimer = setInterval(setElapsed, 1000) }
@@ -1720,16 +1792,19 @@
           if (req.status === 401) { showAuth(); return finishUploadError('Please sign in again.') }
           if (req.status < 200 || req.status >= 300) return finishUploadError(d.detail || 'Compression failed.');
           progress(100, 'Your video is ready');
-          $('result').innerHTML = `<strong>Compression complete &mdash; ${esc(d.filename)}</strong><div class="result-stats"><span>Original<b>${Number(d.original_size_mb).toFixed(2)} MB</b></span><span>Compressed<b>${Number(d.compressed_size_mb).toFixed(2)} MB</b></span><span>Space change<b>${Math.abs(Number(d.size_reduction_percent)).toFixed(1)}% ${Number(d.size_reduction_percent) < 0 ? 'larger' : 'smaller'}</b></span></div><div class="video-compare"><p>Play both versions and compare. Your original and compressed copy are saved in My videos.</p><div class="video-compare-grid"><div class="video-preview"><strong>Original</strong><video controls preload="metadata" src="${d.original_url}"></video></div><div class="video-preview"><strong>Compressed</strong><video controls preload="metadata" src="${d.compressed_url}"></video></div></div></div><a class="btn" href="${d.download_url}" download>Download compressed MP4</a>`;
+          $('result').innerHTML = `<strong>Compression complete &mdash; ${esc(d.filename)}</strong><div class="result-stats"><span>Original<b>${Number(d.original_size_mb).toFixed(2)} MB</b></span><span>Compressed<b>${Number(d.compressed_size_mb).toFixed(2)} MB</b></span><span>Space change<b>${Math.abs(Number(d.size_reduction_percent)).toFixed(1)}% ${Number(d.size_reduction_percent) < 0 ? 'larger' : 'smaller'}</b></span></div><div class="video-compare"><p>Play both versions and compare. Your original and compressed copy are saved in My videos.</p><div class="video-compare-grid"><div class="video-preview"><strong>Original</strong><video controls preload="metadata" src="${d.original_url}"></video></div><div class="video-preview"><strong>Compressed</strong><video controls preload="metadata" src="${d.compressed_url}"></video></div></div></div><div class="conversion-actions"><select class="download-format" aria-label="Download format"><option value="mp4">MP4</option><option value="webm">WebM</option><option value="mkv">MKV</option><option value="mov">MOV</option><option value="avi">AVI</option></select><button class="btn" type="button" data-download-video="${d.file_id}">Download video</button></div>`;
           $('result').classList.add('show'); busy = false; $('compress').disabled = !selected; $('compress').textContent = 'Compress another'; toast('Saved to My videos.'); loadHistory();
         };
         req.send(form);
       });
       function finishUploadError(message) { clearInterval(compressionPoll); stopElapsed(); const box=$('status'); box.classList.add('show','is-error'); box.classList.remove('is-uploading','is-compressing','is-complete'); $('statusText').textContent='Could not finish this conversion'; $('statusPercent').textContent='Needs attention'; $('statusNote').textContent=`${message} Your selected video is still here. Try again when you are ready.`; $('progress').style.width='0%'; busy=false; $('compress').disabled=!selected; $('compress').textContent='Try again'; toast(message) }
       function dateText(value) { const d = new Date(value); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }
-      async function fetchHistory() { try { const rows = await api('/history'); const list = $('historyRows'); if (!rows.length) list.innerHTML = '<div class="empty-state">No videos yet. Choose a video to compress and both versions will appear here.</div>'; else list.innerHTML = rows.map(r => `<article class="conversion-card"><div class="conversion-title"><div><strong>${esc(r.filename)}</strong><div class="conversion-meta">${esc(dateText(r.created_at))} &middot; CRF ${esc(r.crf)}</div></div><div class="conversion-meta">${Number(r.size_reduction_percent) >= 0 ? `${Number(r.size_reduction_percent).toFixed(1)}% smaller` : `${Math.abs(Number(r.size_reduction_percent)).toFixed(1)}% larger`}</div></div><div class="conversion-meta">Original: ${Number(r.original_size_mb).toFixed(2)} MB &middot; Compressed: ${Number(r.compressed_size_mb).toFixed(2)} MB</div><div class="video-compare-grid"><div class="video-preview"><strong>Original</strong>${r.original_available ? `<video controls preload="metadata" src="${r.original_url}"></video>` : '<div class="old-original">Original upload was not retained for this older conversion.</div>'}</div><div class="video-preview"><strong>Compressed</strong><video controls preload="metadata" src="${r.compressed_url}"></video></div></div><div class="conversion-actions"><a class="btn" href="${r.download_url}" download>Download compressed MP4</a><button class="table-action delete" data-delete-video="${r.file_id}" type="button">Delete videos</button></div></article>`).join(''); $('statCount').textContent = rows.length; $('statOriginal').textContent = `${rows.reduce((s, r) => s + Number(r.original_size_mb), 0).toFixed(1)} MB`; const saved = rows.reduce((s, r) => s + Number(r.original_size_mb) - Number(r.compressed_size_mb), 0); $('statSaved').textContent = `${saved.toFixed(1)} MB`; list.querySelectorAll('[data-delete-video]').forEach(b => b.addEventListener('click', async () => { if (!confirm('Delete this conversion and both stored video files?')) return; try { await api(`/videos/${b.dataset.deleteVideo}`, { method: 'DELETE' }); toast('Videos and conversion record deleted.'); loadHistory() } catch (e) { toast(e.message) } })) } catch (e) { $('historyRows').innerHTML = `<div class="empty-state">${esc(e.message)}<br><button class="btn light" type="button" onclick="loadHistory()">Try again</button></div>` } }
+      async function downloadSelectedVideo(button) { const card = button.closest(".conversion-actions") || button.parentElement; const format = card.querySelector(".download-format").value; button.disabled = true; const oldText = button.textContent; button.textContent = "Preparing..."; try { const response = await fetch(`/download/${button.dataset.downloadVideo}?format=${encodeURIComponent(format)}`, { credentials: "same-origin" }); if (!response.ok) { let message = "Download failed."; try { message = (await response.json()).detail || message } catch {} throw new Error(message) } const blob = await response.blob(); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = ""; document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url); toast(`Your ${format.toUpperCase()} download is ready.`) } catch (e) { toast(e.message) } finally { button.disabled = false; button.textContent = oldText } }
+      document.addEventListener("click", e => { const button = e.target.closest("[data-download-video]"); if (button) downloadSelectedVideo(button) });
+      async function fetchHistory() { try { const rows = await api('/history'); const list = $('historyRows'); if (!rows.length) list.innerHTML = '<div class="empty-state">No videos yet. Choose a video to compress and both versions will appear here.</div>'; else list.innerHTML = rows.map(r => `<article class="conversion-card"><div class="conversion-title"><div><strong>${esc(r.filename)}</strong><div class="conversion-meta">${esc(dateText(r.created_at))} &middot; CRF ${esc(r.crf)}</div></div><div class="conversion-meta">${Number(r.size_reduction_percent) >= 0 ? `${Number(r.size_reduction_percent).toFixed(1)}% smaller` : `${Math.abs(Number(r.size_reduction_percent)).toFixed(1)}% larger`}</div></div><div class="conversion-meta">Original: ${Number(r.original_size_mb).toFixed(2)} MB &middot; Compressed: ${Number(r.compressed_size_mb).toFixed(2)} MB</div><div class="video-compare-grid"><div class="video-preview"><strong>Original</strong>${r.original_available ? `<video controls preload="metadata" src="${r.original_url}"></video>` : '<div class="old-original">Original upload was not retained for this older conversion.</div>'}</div><div class="video-preview"><strong>Compressed</strong><video controls preload="metadata" src="${r.compressed_url}"></video></div></div><div class="conversion-actions"><select class="download-format" aria-label="Download format"><option value="mp4">MP4</option><option value="webm">WebM</option><option value="mkv">MKV</option><option value="mov">MOV</option><option value="avi">AVI</option></select><button class="btn" type="button" data-download-video="${r.file_id}">Download</button><button class="table-action delete" data-delete-video="${r.file_id}" type="button">Delete videos</button></div></article>`).join(''); $('statCount').textContent = rows.length; $('statOriginal').textContent = `${rows.reduce((s, r) => s + Number(r.original_size_mb), 0).toFixed(1)} MB`; const saved = rows.reduce((s, r) => s + Number(r.original_size_mb) - Number(r.compressed_size_mb), 0); $('statSaved').textContent = `${saved.toFixed(1)} MB`; list.querySelectorAll('[data-delete-video]').forEach(b => b.addEventListener('click', async () => { if (!confirm('Delete this conversion and both stored video files?')) return; try { await api(`/videos/${b.dataset.deleteVideo}`, { method: 'DELETE' }); toast('Videos and conversion record deleted.'); loadHistory() } catch (e) { toast(e.message) } })) } catch (e) { $('historyRows').innerHTML = `<div class="empty-state">${esc(e.message)}<br><button class="btn light" type="button" onclick="loadHistory()">Try again</button></div>` } }
+      async function fetchImageHistory() { try { const rows = await api('/image-history'); const list = $('imageHistoryRows'); if (!rows.length) { list.innerHTML = '<div class="empty-state">No image conversions yet. Resize an image and it will appear here.</div>'; return } list.innerHTML = rows.map(r => `<article class="conversion-card"><div class="conversion-title"><div><strong>${esc(r.filename)}</strong><div class="conversion-meta">${esc(dateText(r.created_at))} · ${esc(r.format.toUpperCase())} · Quality ${r.quality}%</div></div><div class="conversion-meta">Output ${sizeText(r.output_size_bytes)}</div></div><div class="conversion-meta">${r.original_width} × ${r.original_height} → ${r.output_width} × ${r.output_height} · Original ${sizeText(r.original_size_bytes)}</div><img class="image-preview" style="max-height:220px" src="${r.preview_url}" alt="${esc(r.filename)} preview"><div class="conversion-actions"><a class="btn" href="${r.download_url}">Download image</a><button class="table-action delete" type="button" data-delete-image="${r.image_id}">Delete image</button></div></article>`).join(''); list.querySelectorAll('[data-delete-image]').forEach(button => button.addEventListener('click', async () => { if (!confirm('Delete this image conversion and its saved file?')) return; try { await api(`/images/${button.dataset.deleteImage}`, { method: 'DELETE' }); toast('Image conversion deleted.'); fetchImageHistory() } catch (error) { toast(error.message) } })) } catch (error) { $('imageHistoryRows').innerHTML = `<div class="empty-state">${esc(error.message)}<br><button class="btn light" type="button" onclick="loadHistory()">Try again</button></div>` } }
       function historySkeleton() { return Array.from({length:3},()=>'<article class="conversion-card" aria-hidden="true"><div class="skeleton skeleton-line wide"></div><div class="skeleton skeleton-line short"></div><div class="video-compare-grid"><div class="skeleton skeleton-video"></div><div class="skeleton skeleton-video"></div></div><div class="skeleton skeleton-actions"></div></article>').join('') }
-      function loadHistory() { const list=$('historyRows'); if (!list.querySelector('.conversion-card')) list.innerHTML=historySkeleton(); fetchHistory() }
+      function loadHistory() { const list=$('historyRows'); if (!list.querySelector('.conversion-card')) list.innerHTML=historySkeleton(); fetchHistory(); fetchImageHistory() }
       $('refreshHistory').addEventListener('click', loadHistory);
       $('profileForm').addEventListener('submit', async e => { e.preventDefault(); try { const d = await api('/profile', { method: 'PUT', body: JSON.stringify({ username: $('editUsername').value.trim() }) }); user = d.user; renderUser(); toast('Profile updated.') } catch (err) { toast(err.message) } });
       $('pictureInput').addEventListener('change', async () => { const f = $('pictureInput').files[0]; if (!f) return; if (f.size > 2 * 1048576) { toast('Profile pictures must be 2 MB or smaller.'); return } const form = new FormData(); form.append('file', f); try { const d = await api('/profile/picture', { method: 'POST', body: form }); user = d.user; renderUser(); toast('Profile picture updated.') } catch (e) { toast(e.message) } finally { $('pictureInput').value = '' } });

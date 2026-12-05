@@ -1,8 +1,8 @@
 # Clipwise
 
-**A simple, account-based workspace for compressing and comparing videos.**
+**A simple, account-based workspace for compressing videos and resizing images.**
 
-Clipwise turns a video upload into a compressed MP4, shows progress while FFmpeg works, and lets you compare the original and compressed versions before downloading. Completed conversions are recorded in a personal history.
+Clipwise has separate video and image tools. Videos can be compressed and compared before downloading; images can be resized, adjusted for quality and downloaded in a chosen format.
 
 > Supported input formats: MP4, MOV, MKV, AVI and WebM · Maximum upload: 500 MB
 
@@ -24,12 +24,17 @@ Clipwise turns a video upload into a compressed MP4, shows progress while FFmpeg
 ## What Clipwise does
 
 - Compresses video to H.264 MP4 with FFmpeg.
+- Lets users download the compressed video as MP4, WebM, MKV, MOV or AVI.
+- Resizes JPG, PNG, WebP, GIF, BMP and TIFF images while preserving aspect ratio.
+- Lets users set maximum image dimensions, adjust output quality and download as JPG, PNG, WebP, GIF, BMP or TIFF.
 - Offers quality presets and a fine-tuning CRF slider.
 - Shows upload and encode progress, elapsed time and useful error messages.
 - Keeps the original beside the compressed copy so the user can compare them.
 - Records filename, original and compressed sizes, CRF setting and conversion time.
 - Provides account-protected playback, downloads, conversion deletion and profile settings.
 - Accepts JPG, PNG and WebP profile pictures up to 2 MB.
+
+Image uploads are limited to 25 MB and 40 megapixels. Animated image uploads use their first frame. Completed image results are stored in the signed-in user's image history. PNG, BMP and TIFF are lossless, so their quality setting affects file size rather than visual detail.
 
 Compression results depend on the source video and quality setting. Some sources may produce a larger output; Clipwise reports the actual size change instead of promising a fixed reduction.
 
@@ -80,6 +85,7 @@ The source video is retained alongside its compressed copy so users can make the
 | User interface | HTML, CSS and vanilla JavaScript | Responsive landing page, authentication screens and workspace; no JavaScript build step |
 | Web application | FastAPI, Starlette and Pydantic | HTTP routes, request validation, sessions and file responses |
 | Video processing | FFmpeg and ffprobe | H.264/AAC encoding, source duration and media metadata |
+| Image processing | Pillow | Image decoding, resizing, orientation correction and output encoding |
 | Database | SQLite | Accounts, sessions, email codes and conversion history |
 | Background work | Starlette thread pool | Runs the blocking FFmpeg process without blocking the async upload route |
 | Email | Python `smtplib` | Delivers verification and account-change codes through SMTP |
@@ -97,6 +103,7 @@ The source video is retained alongside its compressed copy so users can make the
 │       └── index.html    # Landing page, sign-in UI and authenticated workspace
 ├── uploads/              # Original videos (created automatically)
 ├── compressed/           # Encoded MP4 videos (created automatically)
+├── image_outputs/        # Resized image results (created automatically)
 ├── profile_pictures/     # Account profile images (created automatically)
 ├── clipwise.sqlite3      # SQLite database (created automatically)
 ├── .env.example          # SMTP and cookie configuration template
@@ -202,9 +209,9 @@ The database tables are initialized at startup, and storage folders are created 
 - Random session tokens are stored in SQLite as SHA-256 hashes and sent to the browser in an HTTP-only, `SameSite=Lax` cookie.
 - Email verification codes expire after 10 minutes, are stored as HMAC hashes, and have a limited number of attempts.
 - Login failures are rate-limited by an account/IP-derived key.
-- Conversion and profile-picture endpoints check the signed-in user before serving or deleting files.
+- Video, image and profile-picture endpoints check the signed-in user before serving or deleting files.
 - Conversion filenames on disk use random IDs rather than the uploaded filename. Uploads are size-limited and accepted only for the supported extensions.
-- Account deletion removes the account, sessions, profile picture, conversion rows and associated video files.
+- Account deletion removes the account, sessions, profile picture, conversion rows and associated media files.
 
 Video and profile files are stored on the server's filesystem; this project does not encrypt media at rest or use cloud object storage. Use HTTPS for remote deployments, keep `.env` and the SQLite database private, back up the database and media folders together, and set appropriate upload/time limits on any reverse proxy.
 
@@ -224,9 +231,13 @@ All account and video routes require the session cookie unless noted.
 | `POST /compress?crf=28` | Upload and compress a video; task ID is passed in `X-Compression-Id` |
 | `GET /compress/progress/{task_id}` | Read progress for the signed-in user's active conversion |
 | `GET /history` | List completed conversions for the signed-in user |
+| `GET /image-history` | List resized images saved by the signed-in user |
 | `GET /videos/{file_id}/original` | Stream the original video |
 | `GET /videos/{file_id}/compressed` | Stream the compressed video |
-| `GET /download/{file_id}` | Download the compressed MP4 |
+| `GET /download/{file_id}?format=mp4` | Download the compressed video as MP4, WebM, MKV, MOV or AVI |
+| `POST /images/resize?width=1920&height=1920&quality=85&format=webp` | Resize and convert an image; saves it to image history and returns its preview and download URLs |
+| `GET /images/{image_id}/preview` / `GET /images/{image_id}/download` | Preview or download a saved image |
+| `DELETE /images/{image_id}` | Delete an image history record and its saved file |
 | `DELETE /videos/{file_id}` | Delete a conversion and its stored video files |
 | `GET /metadata/{file_id}` | Read metadata from the compressed file |
 | `/profile/*` | Update profile, picture, email, password or delete the account |
@@ -238,7 +249,7 @@ FastAPI provides full request and response schemas at `/docs` and `/openapi.json
 - The frontend is a single static HTML file with embedded CSS and JavaScript. There is no npm install or frontend build step.
 - Video uploads are streamed to disk in chunks; do not configure a reverse proxy with a request-body limit lower than the app's 500 MB limit.
 - FFmpeg runs in a worker thread because encoding is blocking work. Progress state is currently kept in process memory, so run a single Uvicorn worker unless progress storage is moved to a shared service.
-- Keep the SQLite database and the `uploads/`, `compressed/` and `profile_pictures/` directories on persistent storage. Losing the database also loses the account-to-file ownership records.
+- Keep the SQLite database and the `uploads/`, `compressed/`, `image_outputs/` and `profile_pictures/` directories on persistent storage. Losing the database also loses the account-to-file ownership records.
 - Local smoke checks can use a short sample video and a temporary database/storage directory. Never run destructive checks against a real user's database or media.
 
 ## Troubleshooting

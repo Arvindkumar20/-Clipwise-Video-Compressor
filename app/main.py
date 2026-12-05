@@ -1,8 +1,11 @@
 import hashlib
+import io
 import logging
 import os
 import re
+import shutil
 import sqlite3
+import subprocess
 import threading
 import time
 import uuid
@@ -10,9 +13,11 @@ from pathlib import Path
 
 from fastapi import FastAPI, UploadFile, File, HTTPException, Request, Response, Depends, Header
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app import auth
 from app.compressor import compress_video
@@ -24,9 +29,29 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 UPLOAD_DIR = BASE_DIR / "uploads"
 COMPRESSED_DIR = BASE_DIR / "compressed"
 PROFILE_DIR = BASE_DIR / "profile_pictures"
-for directory in (UPLOAD_DIR, COMPRESSED_DIR, PROFILE_DIR):
+IMAGE_DIR = BASE_DIR / "image_outputs"
+for directory in (UPLOAD_DIR, COMPRESSED_DIR, PROFILE_DIR, IMAGE_DIR):
     directory.mkdir(exist_ok=True)
 ALLOWED_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi", ".webm"}
+DOWNLOAD_FORMATS = {
+    "mp4": ("video/mp4", ["-c:v", "libx264", "-c:a", "aac", "-movflags", "+faststart"]),
+    "webm": ("video/webm", ["-c:v", "libvpx-vp9", "-crf", "32", "-b:v", "0", "-c:a", "libopus"]),
+    "mkv": ("video/x-matroska", ["-c:v", "libx264", "-c:a", "aac"]),
+    "mov": ("video/quicktime", ["-c:v", "libx264", "-c:a", "aac", "-movflags", "+faststart"]),
+    "avi": ("video/x-msvideo", ["-c:v", "mpeg4", "-q:v", "5", "-c:a", "libmp3lame", "-q:a", "4"]),
+}
+IMAGE_OUTPUT_FORMATS = {
+    "jpg": ("JPEG", "image/jpeg"),
+    "jpeg": ("JPEG", "image/jpeg"),
+    "png": ("PNG", "image/png"),
+    "webp": ("WEBP", "image/webp"),
+    "gif": ("GIF", "image/gif"),
+    "bmp": ("BMP", "image/bmp"),
+    "tif": ("TIFF", "image/tiff"),
+    "tiff": ("TIFF", "image/tiff"),
+}
+MAX_IMAGE_SIZE = 25 * 1024 * 1024
+Image.MAX_IMAGE_PIXELS = 40_000_000
 MAX_FILE_SIZE = 500 * 1024 * 1024
 COOKIE_NAME = "clipwise_session"
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
@@ -127,6 +152,16 @@ def user_file(user_id, file_id):
         row = conn.execute("SELECT * FROM jobs WHERE file_id=? AND user_id=?", (file_id, user_id)).fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Video not found.")
+    return dict(row)
+
+
+def user_image(user_id, image_id):
+    if not FILE_ID_RE.fullmatch(image_id):
+        raise HTTPException(status_code=404, detail="Image not found.")
+    with auth.db() as conn:
+        row = conn.execute("SELECT * FROM image_jobs WHERE image_id=? AND user_id=?", (image_id, user_id)).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Image not found.")
     return dict(row)
 
 
@@ -398,11 +433,14 @@ def delete_account(data: AccountDelete, request: Request, response: Response, us
     with auth.db() as conn:
         row = conn.execute("SELECT password_hash FROM users WHERE id=?", (user["id"],)).fetchone()
         jobs = conn.execute("SELECT file_id,original_filename FROM jobs WHERE user_id=?", (user["id"],)).fetchall()
+        image_jobs = conn.execute("SELECT image_id,output_filename FROM image_jobs WHERE user_id=?", (user["id"],)).fetchall()
     if not auth.check_password(data.password, row["password_hash"]):
         raise HTTPException(status_code=401, detail="Password is incorrect.")
     for job in jobs:
         (UPLOAD_DIR / f"{job['file_id']}{Path(job['original_filename']).suffix.lower()}").unlink(missing_ok=True)
         (COMPRESSED_DIR / f"{job['file_id']}.mp4").unlink(missing_ok=True)
+    for image_job in image_jobs:
+        (IMAGE_DIR / image_job["output_filename"]).unlink(missing_ok=True)
     for pic in PROFILE_DIR.glob(f"{user['id']}.*"):
         pic.unlink(missing_ok=True)
     with auth.db() as conn:
@@ -500,14 +538,200 @@ def stream_video(file_id: str, variant: str, user=Depends(current_user)):
     return FileResponse(path, media_type=media_type)
 
 
-@app.get("/download/{file_id}")
-def download_video(file_id: str, user=Depends(current_user)):
-    job = user_file(user["id"], file_id)
-    path = COMPRESSED_DIR / f"{file_id}.mp4"
+@app.post("/images/resize")
+def resize_image(
+    file: UploadFile = File(...),
+    width: int = 1920,
+    height: int = 1920,
+    quality: int = 85,
+    format: str = "webp",
+    user=Depends(current_user),
+):
+    if not 1 <= width <= 12000 or not 1 <= height <= 12000:
+        raise HTTPException(status_code=400, detail="Width and height must each be between 1 and 12,000 pixels.")
+    if not 1 <= quality <= 100:
+        raise HTTPException(status_code=400, detail="Quality must be between 1 and 100.")
+    output_format = IMAGE_OUTPUT_FORMATS.get(format.lower().lstrip("."))
+    if not output_format:
+        raise HTTPException(status_code=400, detail="Choose JPG, PNG, WebP, GIF, BMP or TIFF as the output format.")
+    image_data = file.file.read(MAX_IMAGE_SIZE + 1)
+    original_name = Path(file.filename or "image").name
+    file.file.close()
+    if len(image_data) > MAX_IMAGE_SIZE:
+        raise HTTPException(status_code=413, detail="Images must be 25 MB or smaller.")
+    if not image_data:
+        raise HTTPException(status_code=400, detail="The uploaded image is empty.")
+
+    try:
+        with Image.open(io.BytesIO(image_data)) as source:
+            source.seek(0)  # Animated inputs are resized from their first frame.
+            image = ImageOps.exif_transpose(source).copy()
+            source_width, source_height = image.size
+            image.thumbnail((width, height), Image.Resampling.LANCZOS)
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+        raise HTTPException(status_code=400, detail="That image is invalid, unsupported or too large to process safely.") from exc
+
+    pil_format, media_type = output_format
+    if pil_format == "JPEG":
+        if image.mode in {"RGBA", "LA"} or (image.mode == "P" and "transparency" in image.info):
+            image = image.convert("RGBA")
+            background = Image.new("RGB", image.size, "white")
+            background.paste(image, mask=image.getchannel("A"))
+            image = background
+        else:
+            image = image.convert("RGB")
+    elif pil_format == "WEBP" and image.mode not in {"RGB", "RGBA"}:
+        image = image.convert("RGBA" if "transparency" in image.info else "RGB")
+    elif pil_format == "GIF":
+        image = image.convert("RGB").quantize(colors=max(2, round(quality * 2.56)))
+    elif pil_format == "BMP" and image.mode not in {"RGB", "RGBA"}:
+        image = image.convert("RGB")
+
+    output = io.BytesIO()
+    save_options = {"quality": quality}
+    if pil_format == "JPEG":
+        save_options.update(optimize=True, progressive=True)
+    elif pil_format == "WEBP":
+        save_options.update(method=5)
+    elif pil_format == "PNG":
+        save_options.pop("quality")
+        save_options.update(optimize=True, compress_level=round((100 - quality) * 9 / 99))
+    elif pil_format == "GIF":
+        save_options.pop("quality")
+        save_options.update(optimize=True)
+    elif pil_format == "TIFF":
+        save_options.pop("quality")
+        save_options.update(compression="tiff_lzw")
+    elif pil_format == "BMP":
+        save_options.pop("quality")
+    try:
+        image.save(output, format=pil_format, **save_options)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="Could not encode this image in the selected format.") from exc
+
+    extension = "jpg" if pil_format == "JPEG" else "tiff" if pil_format == "TIFF" else format.lower().lstrip(".")
+    safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(original_name).stem).strip("._-")[:120] or "image"
+    download_name = f"{safe_stem}_resized.{extension}"
+    image_id = uuid.uuid4().hex
+    output_filename = f"{image_id}.{extension}"
+    output_path = IMAGE_DIR / output_filename
+    output_bytes = output.getvalue()
+    try:
+        output_path.write_bytes(output_bytes)
+        with auth.db() as conn:
+            conn.execute(
+                """INSERT INTO image_jobs
+                   (image_id,user_id,original_filename,output_filename,output_format,original_size,output_size,
+                    original_width,original_height,output_width,output_height,quality,created_at)
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (image_id, user["id"], original_name[:180], output_filename, extension, len(image_data), len(output_bytes),
+                 source_width, source_height, image.width, image.height, quality, auth.timestamp()),
+            )
+    except Exception as exc:
+        output_path.unlink(missing_ok=True)
+        logger.exception("Could not save image conversion %s", image_id)
+        raise HTTPException(status_code=500, detail="Image was processed but could not be saved to your history.") from exc
+    return {
+        "image_id": image_id,
+        "filename": download_name,
+        "format": extension,
+        "original_size_bytes": len(image_data),
+        "output_size_bytes": len(output_bytes),
+        "original_width": source_width,
+        "original_height": source_height,
+        "output_width": image.width,
+        "output_height": image.height,
+        "quality": quality,
+        "preview_url": f"/images/{image_id}/preview",
+        "download_url": f"/images/{image_id}/download",
+    }
+
+
+@app.get("/image-history")
+def image_history(user=Depends(current_user)):
+    with auth.db() as conn:
+        rows = conn.execute(
+            """SELECT image_id,original_filename,output_filename,output_format,original_size,output_size,
+                      original_width,original_height,output_width,output_height,quality,created_at
+               FROM image_jobs WHERE user_id=? ORDER BY created_at DESC""",
+            (user["id"],),
+        ).fetchall()
+    return [{
+        "image_id": row["image_id"], "filename": row["original_filename"],
+        "output_filename": row["output_filename"], "format": row["output_format"],
+        "original_size_bytes": row["original_size"], "output_size_bytes": row["output_size"],
+        "original_width": row["original_width"], "original_height": row["original_height"],
+        "output_width": row["output_width"], "output_height": row["output_height"],
+        "quality": row["quality"], "created_at": row["created_at"],
+        "preview_url": f"/images/{row['image_id']}/preview",
+        "download_url": f"/images/{row['image_id']}/download",
+    } for row in rows if (IMAGE_DIR / row["output_filename"]).is_file()]
+
+
+@app.get("/images/{image_id}/preview")
+def preview_image(image_id: str, user=Depends(current_user)):
+    job = user_image(user["id"], image_id)
+    path = IMAGE_DIR / job["output_filename"]
     if not path.is_file():
+        raise HTTPException(status_code=404, detail="Image file is no longer stored.")
+    media_type = IMAGE_OUTPUT_FORMATS.get(job["output_format"], (None, "application/octet-stream"))[1]
+    return FileResponse(path, media_type=media_type)
+
+
+@app.get("/images/{image_id}/download")
+def download_image(image_id: str, user=Depends(current_user)):
+    job = user_image(user["id"], image_id)
+    path = IMAGE_DIR / job["output_filename"]
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Image file is no longer stored.")
+    media_type = IMAGE_OUTPUT_FORMATS.get(job["output_format"], (None, "application/octet-stream"))[1]
+    safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(job["original_filename"]).stem).strip("._-")[:120] or "image"
+    return FileResponse(path, media_type=media_type,
+                        filename=f"{safe_stem}_resized.{job['output_format']}")
+
+
+@app.delete("/images/{image_id}")
+def delete_image(image_id: str, user=Depends(current_user)):
+    job = user_image(user["id"], image_id)
+    with auth.db() as conn:
+        conn.execute("DELETE FROM image_jobs WHERE image_id=? AND user_id=?", (image_id, user["id"]))
+    (IMAGE_DIR / job["output_filename"]).unlink(missing_ok=True)
+    return {"message": "Image conversion deleted."}
+
+
+@app.get("/download/{file_id}")
+def download_video(file_id: str, format: str = "mp4", user=Depends(current_user)):
+    job = user_file(user["id"], file_id)
+    source_path = COMPRESSED_DIR / f"{file_id}.mp4"
+    if not source_path.is_file():
         raise HTTPException(status_code=404, detail="Compressed video not found.")
-    download_name = Path(job["original_filename"]).stem + "_compressed.mp4"
-    return FileResponse(path, media_type="video/mp4", filename=download_name)
+    format = format.lower().lstrip(".")
+    if format not in DOWNLOAD_FORMATS:
+        raise HTTPException(status_code=400, detail="Choose MP4, WebM, MKV, MOV or AVI.")
+    media_type, codec_args = DOWNLOAD_FORMATS[format]
+    download_name = Path(job["original_filename"]).stem + f"_compressed.{format}"
+    if format == "mp4":
+        return FileResponse(source_path, media_type=media_type, filename=download_name)
+
+    if not shutil.which("ffmpeg"):
+        raise HTTPException(status_code=503, detail="Video format conversion is unavailable because FFmpeg is not installed.")
+    output_path = COMPRESSED_DIR / f"{uuid.uuid4().hex}.{format}"
+    try:
+        result = subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-i", str(source_path), *codec_args, str(output_path)],
+            capture_output=True, text=True, timeout=1800,
+        )
+        if result.returncode != 0 or not output_path.is_file() or output_path.stat().st_size == 0:
+            raise RuntimeError(result.stderr[-1500:] or "FFmpeg could not convert this video.")
+    except subprocess.TimeoutExpired as exc:
+        output_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=504, detail="Format conversion took too long. Try a shorter video or MP4.") from exc
+    except Exception as exc:
+        output_path.unlink(missing_ok=True)
+        logger.exception("Download conversion failed for %s as %s", file_id, format)
+        raise HTTPException(status_code=500, detail=f"Could not convert video to {format.upper()}: {exc}") from exc
+    return FileResponse(output_path, media_type=media_type, filename=download_name,
+                        background=BackgroundTask(output_path.unlink, missing_ok=True))
 
 
 @app.delete("/videos/{file_id}")

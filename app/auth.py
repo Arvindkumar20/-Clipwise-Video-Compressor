@@ -86,7 +86,16 @@ def init_db():
           compressed_size INTEGER NOT NULL, crf INTEGER NOT NULL,
           created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS image_jobs (
+          image_id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          original_filename TEXT NOT NULL, output_filename TEXT NOT NULL, output_format TEXT NOT NULL,
+          original_size INTEGER NOT NULL, output_size INTEGER NOT NULL,
+          original_width INTEGER NOT NULL, original_height INTEGER NOT NULL,
+          output_width INTEGER NOT NULL, output_height INTEGER NOT NULL, quality INTEGER NOT NULL,
+          created_at TEXT NOT NULL
+        );
         CREATE INDEX IF NOT EXISTS jobs_user_created ON jobs(user_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS image_jobs_user_created ON image_jobs(user_id, created_at DESC);
         CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
         """)
 
